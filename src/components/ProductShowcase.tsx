@@ -191,7 +191,7 @@ export const ProductShowcase: React.FC<ProductShowcaseProps> = ({
                 controls
                 playsInline
                 preload="metadata"
-                className="h-full w-full object-contain"
+                className="h-full w-full object-cover"
               >
                 Peramban Anda tidak mendukung pemutar video HTML5.
               </video>

@@ -53,7 +53,7 @@ export interface ProductPhoto {
 export const DEFAULT_PRODUCT_VIDEO =
   '/assets/aistudio/iklan_greeone9135th_436fdc53.mp4';
 export const DEFAULT_VIDEO_POSTER =
-  '/assets/aistudio/military_green_front_eb0c5b45.png';
+  '/assets/aistudio/cover_video_71e32995.png';
 
 export const PRODUCT_GALLERY: ProductPhoto[] = [
   {
