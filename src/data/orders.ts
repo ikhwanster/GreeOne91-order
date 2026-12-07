@@ -36,7 +36,61 @@ export interface CategoryMeta {
   key: OrderCategory;
   label: string;
   description: string;
+  image: string;
+  imageAlt: string;
 }
+
+export interface ProductPhoto {
+  id: string;
+  title: string;
+  subtitle: string;
+  image: string;
+  imageAlt: string;
+  filterCategory?: OrderCategory;
+  filterSleeve?: SleeveType;
+}
+
+export const DEFAULT_PRODUCT_VIDEO =
+  '/assets/aistudio/iklan_greeone9135th_436fdc53.mp4';
+export const DEFAULT_VIDEO_POSTER =
+  '/assets/aistudio/military_green_front_eb0c5b45.png';
+
+export const PRODUCT_GALLERY: ProductPhoto[] = [
+  {
+    id: 'front',
+    title: 'Tampak Depan',
+    subtitle: 'GreeOne91 · Military Green',
+    image: '/assets/aistudio/military_green_front_eb0c5b45.png',
+    imageAlt: 'Kaos GreeOne91 edisi 35 tahun warna military green tampak depan',
+    filterCategory: 'front',
+  },
+  {
+    id: 'teu-jadian',
+    title: 'Teu Jadian',
+    subtitle: '35th Bareng Tapi Teu Jadian',
+    image: '/assets/aistudio/military_green_back_a58d1951.png',
+    imageAlt: 'Kaos GreeOne91 tampak belakang desain 35th Bareng Tapi Teu Jadian',
+    filterCategory: 'teu',
+  },
+  {
+    id: 'jodoh-pendek',
+    title: 'Jodoh Pendek',
+    subtitle: '35th Bareng Teh Pek Jodoh',
+    image: '/assets/aistudio/short_back_b3b732bc.png',
+    imageAlt: 'Kaos GreeOne91 lengan pendek tampak belakang desain Pek Jodoh',
+    filterCategory: 'jodoh',
+    filterSleeve: 'Pendek',
+  },
+  {
+    id: 'jodoh-panjang',
+    title: 'Jodoh Panjang',
+    subtitle: '35th Bareng Teh Pek Jodoh',
+    image: '/assets/aistudio/Jodoh_back_688519ba.png',
+    imageAlt: 'Kaos GreeOne91 lengan panjang tampak belakang desain Pek Jodoh',
+    filterCategory: 'jodoh',
+    filterSleeve: 'Panjang',
+  },
+];
 
 export const STATUSES: StatusMeta[] = [
   {
@@ -92,11 +146,63 @@ export const STATUSES: StatusMeta[] = [
 ];
 
 export const CATEGORIES: CategoryMeta[] = [
-  { key: 'teu', label: 'Teu Jadian', description: 'Sablon depan dan belakang' },
-  { key: 'jodoh', label: 'Jodoh', description: 'Sablon depan dan belakang' },
-  { key: 'front', label: 'FRONT', description: 'Sablon depan saja' },
-  { key: 'go91', label: 'GO91', description: 'Sablon belakang GO91' },
+  {
+    key: 'teu',
+    label: 'Teu Jadian',
+    description: 'Sablon depan dan belakang',
+    image: '/assets/aistudio/military_green_back_a58d1951.png',
+    imageAlt: 'Kaos GreeOne91 edisi 35 tahun varian Teu Jadian tampak belakang',
+  },
+  {
+    key: 'jodoh',
+    label: 'Jodoh',
+    description: 'Sablon depan dan belakang',
+    image: '/assets/aistudio/Jodoh_back_688519ba.png',
+    imageAlt: 'Kaos GreeOne91 edisi 35 tahun varian Jodoh tampak belakang',
+  },
+  {
+    key: 'front',
+    label: 'FRONT',
+    description: 'Sablon depan saja',
+    image: '/assets/aistudio/military_green_front_eb0c5b45.png',
+    imageAlt: 'Kaos GreeOne91 edisi 35 tahun sablon depan saja',
+  },
+  {
+    key: 'go91',
+    label: 'GO91',
+    description: 'Sablon belakang GO91',
+    image: '/assets/aistudio/military_green_front_eb0c5b45.png',
+    imageAlt: 'Kaos GreeOne91 edisi 35 tahun varian GO91',
+  },
 ];
+
+export function getOrderProductImage(order: OrderRecord): {
+  src: string;
+  alt: string;
+} {
+  if (order.kategori === 'teu') {
+    return {
+      src: '/assets/aistudio/military_green_back_a58d1951.png',
+      alt: 'Kaos GreeOne91 edisi 35 tahun varian Teu Jadian tampak belakang',
+    };
+  }
+  if (order.kategori === 'jodoh') {
+    if (order.lengan === 'Pendek') {
+      return {
+        src: '/assets/aistudio/short_back_b3b732bc.png',
+        alt: 'Kaos GreeOne91 lengan pendek varian Jodoh tampak belakang',
+      };
+    }
+    return {
+      src: '/assets/aistudio/Jodoh_back_688519ba.png',
+      alt: 'Kaos GreeOne91 lengan panjang varian Jodoh tampak belakang',
+    };
+  }
+  return {
+    src: '/assets/aistudio/military_green_front_eb0c5b45.png',
+    alt: 'Kaos GreeOne91 edisi 35 tahun tampak depan',
+  };
+}
 
 export const SHIRT_SIZES: ShirtSize[] = ['S', 'M', 'L', 'XL', '2XL', '3XL'];
 

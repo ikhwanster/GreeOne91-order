@@ -33,6 +33,12 @@ export const TopBar: React.FC<TopBarProps> = ({ canEdit, onToggleEdit }) => {
             Distribusi
           </a>
           <a
+            href="#katalog"
+            className="shrink-0 whitespace-nowrap py-1 transition-colors hover:text-slate-900 hover:underline hover:underline-offset-4 dark:hover:text-slate-100"
+          >
+            Katalog
+          </a>
+          <a
             href="#daftar-pesanan"
             className="shrink-0 whitespace-nowrap py-1 transition-colors hover:text-slate-900 hover:underline hover:underline-offset-4 dark:hover:text-slate-100"
           >

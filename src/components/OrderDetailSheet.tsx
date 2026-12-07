@@ -6,6 +6,7 @@ import {
   STATUSES,
   formatWibTime,
   getCategoryMeta,
+  getOrderProductImage,
   getStatusMeta,
 } from '../data/orders';
 
@@ -39,6 +40,7 @@ export const OrderDetailSheet: React.FC<OrderDetailSheetProps> = ({
   const activeIndex = STATUSES.findIndex((s) => s.key === activeStatus);
   const categoryMeta = getCategoryMeta(order.kategori);
   const statusMeta = getStatusMeta(activeStatus);
+  const productImage = getOrderProductImage(order);
 
   return (
     <div
@@ -78,6 +80,28 @@ export const OrderDetailSheet: React.FC<OrderDetailSheetProps> = ({
         </div>
 
         <div className="space-y-5 px-5 py-4">
+          <div className="flex items-center gap-3.5 rounded-xl border border-slate-200 bg-slate-50/70 p-2.5 dark:border-slate-800 dark:bg-slate-800/40">
+            <img
+              src={productImage.src}
+              alt={productImage.alt}
+              referrerPolicy="no-referrer"
+              className="h-16 w-16 shrink-0 rounded-lg border border-slate-200 bg-white object-contain p-1 dark:border-slate-700"
+            />
+            <div className="min-w-0 flex-1">
+              <div className="text-xs font-semibold text-slate-900 dark:text-slate-100">
+                Kaos Edisi 35 Tahun · {categoryMeta.label}
+              </div>
+              <div className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                {categoryMeta.description}
+              </div>
+              {order.diperbarui && (
+                <div className="font-mono-tabular mt-1 text-[11px] text-slate-400 dark:text-slate-500">
+                  Diperbarui {formatWibTime(order.diperbarui)}
+                </div>
+              )}
+            </div>
+          </div>
+
           <div className="grid grid-cols-3 gap-3 border-b border-slate-200 pb-4 dark:border-slate-800">
             <div>
               <div className="text-xs text-slate-500 dark:text-slate-400">
@@ -103,15 +127,6 @@ export const OrderDetailSheet: React.FC<OrderDetailSheetProps> = ({
                 {categoryMeta.label}
               </div>
             </div>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-400">
-            <span>Jenis sablon: {categoryMeta.description}</span>
-            {order.diperbarui && (
-              <span className="font-mono-tabular">
-                Diperbarui {formatWibTime(order.diperbarui)}
-              </span>
-            )}
           </div>
 
           <div>

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Moon, Sun } from 'lucide-react';
 import {
   BATCH_LABEL,
+  DEFAULT_PRODUCT_VIDEO,
   INITIAL_UPDATED,
   OrderCategory,
   OrderRecord,
@@ -17,6 +18,7 @@ import {
 import { TopBar } from './components/TopBar';
 import { StagePipeline } from './components/StagePipeline';
 import { DistributionPanel } from './components/DistributionPanel';
+import { ProductShowcase } from './components/ProductShowcase';
 import { FilterToolbar } from './components/FilterToolbar';
 import { OrderList } from './components/OrderList';
 import { OrderDetailSheet } from './components/OrderDetailSheet';
@@ -24,6 +26,7 @@ import { BulkActionBar } from './components/BulkActionBar';
 
 const STORAGE_ORDERS_KEY = 'greeone91_35th_orders_v1';
 const STORAGE_THEME_KEY = 'greeone91_35th_theme_v1';
+const STORAGE_VIDEO_KEY = 'greeone91_35th_video_v2';
 
 function loadSavedOrders(): OrderRecord[] {
   try {
@@ -71,6 +74,13 @@ export default function App() {
   >({});
   const [detailOrderId, setDetailOrderId] = useState<string | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [videoUrl, setVideoUrl] = useState<string>(() => {
+    try {
+      return localStorage.getItem(STORAGE_VIDEO_KEY) || DEFAULT_PRODUCT_VIDEO;
+    } catch {
+      return DEFAULT_PRODUCT_VIDEO;
+    }
+  });
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', isDark);
@@ -320,6 +330,31 @@ export default function App() {
           orders={orders}
           activeSize={sizeFilter}
           onSelectSize={setSizeFilter}
+        />
+
+        <ProductShowcase
+          orders={orders}
+          activeCategory={categoryFilter}
+          activeSleeve={sleeveFilter}
+          onSelectFilter={(cat, sleeve) => {
+            setCategoryFilter(cat);
+            if (sleeve !== undefined) {
+              setSleeveFilter(sleeve);
+            }
+          }}
+          canEdit={canEdit}
+          videoUrl={videoUrl}
+          onChangeVideoUrl={(nextUrl) => {
+            setVideoUrl(nextUrl);
+            try {
+              if (!nextUrl.startsWith('blob:')) {
+                localStorage.setItem(STORAGE_VIDEO_KEY, nextUrl);
+              }
+            } catch {
+              // Ignore storage errors
+            }
+            showToast('Video produk diperbarui');
+          }}
         />
 
         <FilterToolbar
