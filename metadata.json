@@ -1,0 +1,6 @@
+{
+  "name": "Status Pesanan GreeOne91 Edisi 35",
+  "description": "Pemantauan status produksi dan distribusi pesanan kaos 35 Tahun GreeOne91 Batch 1, responsif untuk Android, iPhone, tablet, dan desktop.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

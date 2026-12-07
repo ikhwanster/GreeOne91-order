@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="id">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>html, body { margin: 0; }</style>
+<title>Status Pesanan Greeone91</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: satu kolom lebar 1080px. Ringkasan tahap produksi di atas, lalu daftar pesanan yang bisa disaring. */
+:root {
+  --bg: #f5f6f8;
+  --surface: #ffffff;
+  --ink: #14181f;
+  --muted: #5b6472;
+  --line: #e2e5ea;
+  --soft: #eef0f4;
+  --accent: #2347d6;
+  --accent-ink: #ffffff;
+  --s1-fg: #4a5565; --s1-bg: #eceff3;
+  --s2-fg: #8a5a00; --s2-bg: #fdf0d2;
+  --s3-fg: #0b6b63; --s3-bg: #d9f2ee;
+  --s4-fg: #1f4fb8; --s4-bg: #e0e9fd;
+  --s5-fg: #1d6b34; --s5-bg: #dcf3e2;
+  --ok: #1d6b34;
+  --font-display: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1116; --surface: #161a21; --ink: #e8ebf0; --muted: #98a2b3; --line: #262c36; --soft: #1e232c;
+    --accent: #8aa2ff; --accent-ink: #0e1116;
+    --s1-fg: #b4bdcb; --s1-bg: #232933;
+    --s2-fg: #f0c46a; --s2-bg: #3a2f14;
+    --s3-fg: #6fd6c8; --s3-bg: #11332f;
+    --s4-fg: #8fb0ff; --s4-bg: #1a2850;
+    --s5-fg: #7fd69a; --s5-bg: #15341e;
+    --ok: #7fd69a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1116; --surface: #161a21; --ink: #e8ebf0; --muted: #98a2b3; --line: #262c36; --soft: #1e232c;
+  --accent: #8aa2ff; --accent-ink: #0e1116;
+  --s1-fg: #b4bdcb; --s1-bg: #232933;
+  --s2-fg: #f0c46a; --s2-bg: #3a2f14;
+  --s3-fg: #6fd6c8; --s3-bg: #11332f;
+  --s4-fg: #8fb0ff; --s4-bg: #1a2850;
+  --s5-fg: #7fd69a; --s5-bg: #15341e;
+  --ok: #7fd69a;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 14px; line-height: 1.5; }
+.wrap { max-width: 1080px; margin: 0 auto; padding-block: 28px 96px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1 { font-family: var(--font-display); font-size: clamp(22px, 4vw, 30px); line-height: 1.15; margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
+.sub { color: var(--muted); margin: 6px 0 0; }
+header { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: flex-end; justify-content: space-between; margin-bottom: 20px; }
+.live { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12.5px; }
+.live i { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); display: inline-block; }
+.live.on i { background: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 22%, transparent); }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+.stages { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0; overflow: hidden; }
+.stage { appearance: none; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; padding: 14px 16px 16px; cursor: pointer; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); margin: -0.5px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.stage:hover { background: var(--soft); }
+.stage[aria-pressed="true"] { background: var(--soft); box-shadow: inset 0 -3px 0 var(--accent); }
+.stage:focus-visible, .chip:focus-visible, .btn:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.stage .lbl { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12.5px; font-weight: 500; }
+.dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+.stage .num { font-family: var(--font-display); font-size: 28px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
+.bar { height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
+.bar b { display: block; height: 100%; width: 0; border-radius: 2px; transition: width .3s ease; }
+
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-top: 12px; }
+.fact { padding: 14px 16px; }
+.fact .k { color: var(--muted); font-size: 12.5px; }
+.fact .v { font-family: var(--font-display); font-size: 22px; font-weight: 600; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.fact .n { color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+
+.tools { display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: center; margin: 22px 0 12px; }
+.search { flex: 1 1 240px; min-width: 0; position: relative; }
+.search input { width: 100%; padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; }
+.search input::placeholder { color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { appearance: none; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 13px; padding: 6px 11px; border-radius: 999px; cursor: pointer; font-variant-numeric: tabular-nums; }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.chip small { color: var(--muted); margin-left: 4px; }
+.chip[aria-pressed="true"] small { color: inherit; opacity: .7; }
+select { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; }
+
+.list { overflow: hidden; }
+.head, .row { display: grid; grid-template-columns: 36px minmax(0, 2.2fr) 90px 64px 160px; gap: 12px; align-items: center; padding: 10px 16px; }
+.head { color: var(--muted); font-size: 12px; font-weight: 500; letter-spacing: .02em; text-transform: uppercase; border-bottom: 1px solid var(--line); background: var(--soft); }
+.row { border-bottom: 1px solid var(--line); }
+.row:last-child { border-bottom: 0; }
+.row.sel { background: color-mix(in srgb, var(--accent) 7%, var(--surface)); }
+.who { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
+.who strong { font-weight: 600; overflow-wrap: anywhere; }
+.tag { font-size: 11.5px; padding: 1px 7px; border-radius: 999px; background: var(--soft); color: var(--muted); white-space: nowrap; }
+.num-cell { font-variant-numeric: tabular-nums; }
+.size { font-weight: 600; font-variant-numeric: tabular-nums; }
+.st select { width: 100%; font-weight: 500; border: 0; padding: 6px 8px; border-radius: 8px; }
+.st .pill { display: inline-block; padding: 4px 10px; border-radius: 8px; font-weight: 500; }
+input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent); margin: 0; }
+.s-diperiksa { background: var(--s1-bg); color: var(--s1-fg); }
+.s-produksi { background: var(--s2-bg); color: var(--s2-fg); }
+.s-selesai { background: var(--s3-bg); color: var(--s3-fg); }
+.s-kirim { background: var(--s4-bg); color: var(--s4-fg); }
+.s-diterima { background: var(--s5-bg); color: var(--s5-fg); }
+
+.empty { padding: 40px 16px; text-align: center; color: var(--muted); }
+.skel { display: grid; gap: 10px; padding: 16px; }
+.skel i { display: block; height: 14px; border-radius: 4px; background: var(--soft); }
+.note { color: var(--muted); font-size: 12.5px; margin: 10px 2px 0; }
+
+.bulk { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: none; justify-content: center; padding: 12px max(16px, env(safe-area-inset-right, 0px)) calc(12px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); pointer-events: none; }
+.bulk.show { display: flex; }
+.bulk .in { pointer-events: auto; background: var(--ink); color: var(--bg); border-radius: 12px; padding: 10px 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; max-width: 100%; box-shadow: 0 8px 28px rgba(0,0,0,.25); }
+.bulk .cnt { font-weight: 600; padding: 0 6px; }
+.btn { appearance: none; border: 1px solid color-mix(in srgb, var(--bg) 30%, transparent); background: transparent; color: var(--bg); font: inherit; font-size: 13px; padding: 6px 10px; border-radius: 8px; cursor: pointer; }
+.btn.primary { background: var(--bg); color: var(--ink); border-color: var(--bg); font-weight: 600; }
+.btn.primary:hover { background: var(--bg); opacity: .9; }
+.row.chg { box-shadow: inset 3px 0 0 var(--accent); }
+.btn:hover { background: color-mix(in srgb, var(--bg) 16%, transparent); }
+.toast { position: fixed; top: calc(12px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 8px; z-index: 30; font-size: 13px; max-width: calc(100% - 32px); }
+
+@media (max-width: 760px) {
+  .head { display: none; }
+  .row { grid-template-columns: 28px minmax(0, 1fr) auto; grid-template-areas: "chk who size" ". meta meta" ". st st"; gap: 6px 10px; padding: 12px 14px; }
+  .row .c-chk { grid-area: chk; }
+  .row .who { grid-area: who; }
+  .row .size { grid-area: size; justify-self: end; }
+  .row .meta { grid-area: meta; display: flex; gap: 10px; align-items: center; color: var(--muted); }
+  .row .st { grid-area: st; }
+  .row .c-lengan { display: none; }
+}
+@media (min-width: 761px) { .row .meta { display: none; } }
+@media (prefers-reduced-motion: reduce) { .bar b { transition: none; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Pesanan Kaos 35 Tahun Greeone91</h1>
+      <p class="sub">Batch 1 · 6 Desember 2026</p>
+    </div>
+    <div class="live" id="live"><i></i><span id="liveText">Menghubungkan…</span></div>
+  </header>
+
+  <section class="panel stages" id="stages" aria-label="Tahap pesanan"></section>
+  <section class="facts" id="facts"></section>
+
+  <div class="tools">
+    <div class="search"><input id="q" type="search" placeholder="Cari nama pemesan" aria-label="Cari nama pemesan" autocomplete="off"></div>
+    <select id="lengan" aria-label="Filter lengan">
+      <option value="">Semua lengan</option>
+      <option value="Pendek">Lengan pendek</option>
+      <option value="Panjang">Lengan panjang</option>
+    </select>
+  </div>
+  <div class="chips" id="kats" style="margin-bottom:12px"></div>
+
+  <section class="panel list" id="list" aria-live="polite">
+    <div class="skel"><i style="width:40%"></i><i style="width:90%"></i><i style="width:85%"></i><i style="width:92%"></i><i style="width:70%"></i></div>
+  </section>
+  <p class="note" id="note"></p>
+</div>
+
+<div class="bulk" id="bulk"><div class="in" id="bulkIn"></div></div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(function () {
+  var STATUSES = [
+    { k: "diperiksa", l: "Diperiksa", c: "var(--s1-fg)" },
+    { k: "produksi", l: "Produksi", c: "var(--s2-fg)" },
+    { k: "selesai", l: "Selesai", c: "var(--s3-fg)" },
+    { k: "kirim", l: "Kirim", c: "var(--s4-fg)" },
+    { k: "diterima", l: "Diterima", c: "var(--s5-fg)" }
+  ];
+  var KATS = [
+    { k: "teu", l: "Teu Jadian", d: "Sablon depan dan belakang" },
+    { k: "jodoh", l: "Jodoh", d: "Sablon depan dan belakang" },
+    { k: "front", l: "FRONT", d: "Sablon depan saja" },
+    { k: "go91", l: "GO91", d: "Sablon belakang GO91" }
+  ];
+
+  var $ = function (id) { return document.getElementById(id); };
+  var st = { orders: [], loaded: false, canEdit: false, col: null, selected: {}, pending: {}, f: { q: "", status: "", kat: "", lengan: "" } };
+
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function stat(k) { return STATUSES.filter(function (s) { return s.k === k; })[0] || STATUSES[0]; }
+  function katOf(k) { return KATS.filter(function (s) { return s.k === k; })[0] || KATS[0]; }
+
+  var toastT;
+  function toast(t) { var e = $("toast"); e.textContent = t; e.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { e.hidden = true; }, 2400); }
+  function when(iso) {
+    try { return new Date(iso).toLocaleString("id-ID", { timeZone: "Asia/Jakarta", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); } catch (e) { return ""; }
+  }
+
+  function visible() {
+    var f = st.f, q = f.q.trim().toLowerCase();
+    return st.orders.filter(function (o) {
+      if (q && o.nama.toLowerCase().indexOf(q) < 0) return false;
+      if (f.status && o.status !== f.status) return false;
+      if (f.kat && o.kategori !== f.kat) return false;
+      if (f.lengan && o.lengan !== f.lengan) return false;
+      return true;
+    });
+  }
+
+  function renderStages() {
+    var total = st.orders.length || 1;
+    var html = '<button class="stage" data-st="" aria-pressed="' + (st.f.status === "") + '"><span class="lbl">Semua tahap</span><span class="num">' + st.orders.length + '</span><span class="bar"><b style="width:100%;background:var(--muted)"></b></span></button>';
+    STATUSES.forEach(function (s) {
+      var n = st.orders.filter(function (o) { return o.status === s.k; }).length;
+      html += '<button class="stage" data-st="' + s.k + '" aria-pressed="' + (st.f.status === s.k) + '"><span class="lbl"><i class="dot" style="background:' + s.c + '"></i>' + s.l + '</span><span class="num">' + n + '</span><span class="bar"><b style="width:' + (n / total * 100) + '%;background:' + s.c + '"></b></span></button>';
+    });
+    $("stages").innerHTML = html;
+  }
+
+  function renderFacts() {
+    var os = st.orders, n = os.length;
+    var pend = os.filter(function (o) { return o.lengan === "Pendek"; }).length;
+    var done = os.filter(function (o) { return o.status === "diterima"; }).length;
+    var html = '<div class="panel fact"><div class="k">Total kaos</div><div class="v">' + n + '</div><div class="n">' + pend + ' pendek · ' + (n - pend) + ' panjang</div></div>';
+    html += '<div class="panel fact"><div class="k">Sudah diterima</div><div class="v">' + done + ' <span style="color:var(--muted);font-size:14px;font-weight:500">dari ' + n + '</span></div><div class="n">' + (n - done) + ' masih dalam proses</div></div>';
+    $("facts").innerHTML = html;
+  }
+
+  function renderKats() {
+    var html = '<button class="chip" data-kat="" aria-pressed="' + (st.f.kat === "") + '">Semua kategori</button>';
+    KATS.forEach(function (k) {
+      var n = st.orders.filter(function (o) { return o.kategori === k.k; }).length;
+      html += '<button class="chip" data-kat="' + k.k + '" title="' + esc(k.d) + '" aria-pressed="' + (st.f.kat === k.k) + '">' + k.l + '<small>' + n + '</small></button>';
+    });
+    $("kats").innerHTML = html;
+  }
+
+  function renderList() {
+    var box = $("list");
+    if (!st.loaded) return;
+    var rows = visible();
+    if (!st.orders.length) { box.innerHTML = '<div class="empty">Belum ada data pesanan.</div>'; return; }
+    if (!rows.length) { box.innerHTML = '<div class="empty">Tidak ada pesanan yang cocok dengan filter.</div>'; return; }
+    var allSel = rows.every(function (o) { return st.selected[o.id]; });
+    var html = '<div class="head"><span>' + (st.canEdit ? '<input type="checkbox" id="selAll" aria-label="Pilih semua yang tampil"' + (allSel ? " checked" : "") + '>' : "") + '</span><span>Nama</span><span>Lengan</span><span>Ukuran</span><span>Status</span></div>';
+    rows.forEach(function (o) {
+      var cur = st.pending[o.id] || o.status, s = stat(cur), k = katOf(o.kategori);
+      var stCell;
+      if (st.canEdit) {
+        stCell = '<select class="s-' + s.k + '" data-sel="' + o.id + '" aria-label="Status ' + esc(o.nama) + '">' + STATUSES.map(function (x) { return '<option value="' + x.k + '"' + (x.k === cur ? " selected" : "") + '>' + x.l + '</option>'; }).join("") + '</select>';
+      } else {
+        stCell = '<span class="pill s-' + s.k + '">' + s.l + '</span>';
+      }
+      html += '<div class="row' + (st.selected[o.id] ? " sel" : "") + (cur !== o.status ? " chg" : "") + '" data-id="' + o.id + '">' +
+        '<span class="c-chk">' + (st.canEdit ? '<input type="checkbox" data-chk="' + o.id + '" aria-label="Pilih ' + esc(o.nama) + '"' + (st.selected[o.id] ? " checked" : "") + '>' : "") + '</span>' +
+        '<div class="who"><strong>' + esc(o.nama) + '</strong><span class="tag" title="' + esc(k.d) + '">' + k.l + '</span></div>' +
+        '<span class="c-lengan">' + esc(o.lengan) + '</span>' +
+        '<span class="size">' + esc(o.ukuran) + '</span>' +
+        '<span class="meta"><span>' + esc(o.lengan) + '</span></span>' +
+        '<div class="st">' + stCell + '</div></div>';
+    });
+    var keep = document.activeElement && document.activeElement.getAttribute ? document.activeElement.getAttribute("data-sel") : null;
+    box.innerHTML = html;
+    if (keep) { var el = box.querySelector('[data-sel="' + keep + '"]'); if (el) el.focus(); }
+  }
+
+  function renderBulk() {
+    var ids = Object.keys(st.selected).filter(function (i) { return st.selected[i]; });
+    var pc = changedIds().length;
+    var b = $("bulk");
+    if (!st.canEdit || (!ids.length && !pc)) { b.classList.remove("show"); return; }
+    b.classList.add("show");
+    var html = "";
+    if (ids.length) {
+      html += '<span class="cnt">' + ids.length + ' dipilih</span><span>Ubah ke:</span>' + STATUSES.map(function (s) { return '<button class="btn" data-bulk="' + s.k + '">' + s.l + '</button>'; }).join("") + '<button class="btn" data-bulk="__clear" style="border-color:transparent">Batal pilih</button>';
+    }
+    if (pc) {
+      html += '<span class="cnt">' + pc + ' perubahan belum disimpan</span><button class="btn" data-save="cancel" style="border-color:transparent">Batalkan</button><button class="btn primary" data-save="go">Simpan perubahan</button>';
+    }
+    $("bulkIn").innerHTML = html;
+  }
+
+  function renderNote() {
+    var last = "";
+    st.orders.forEach(function (o) { if (o.diperbarui && o.diperbarui > last) last = o.diperbarui; });
+    var parts = [];
+    if (st.loaded) parts.push(visible().length + " dari " + st.orders.length + " pesanan ditampilkan.");
+    if (last) parts.push("Perubahan terakhir " + when(last) + " WIB.");
+    $("note").textContent = parts.join(" ");
+  }
+
+  function renderAll() { renderStages(); renderFacts(); renderKats(); renderList(); renderBulk(); renderNote(); }
+
+  async function write(id, patch) {
+    patch.diperbarui = new Date().toISOString();
+    await st.col.doc(id).update(patch);
+  }
+  function byId(id) { return st.orders.filter(function (o) { return o.id === id; })[0]; }
+  function changedIds() { return Object.keys(st.pending).filter(function (id) { var o = byId(id); return o && st.pending[id] !== o.status; }); }
+  function setPending(ids, status) {
+    ids.forEach(function (id) {
+      var o = byId(id); if (!o) return;
+      if (o.status === status) delete st.pending[id]; else st.pending[id] = status;
+    });
+    renderAll();
+  }
+  var saving = false;
+  async function savePending() {
+    if (saving) return;
+    var ids = changedIds(), ok = 0, fail = 0;
+    if (!ids.length) { st.pending = {}; renderAll(); return; }
+    saving = true; toast("Menyimpan…");
+    for (var i = 0; i < ids.length; i++) {
+      try { await write(ids[i], { status: st.pending[ids[i]] }); delete st.pending[ids[i]]; ok++; }
+      catch (e) { fail++; }
+    }
+    saving = false;
+    toast(fail ? ok + " tersimpan, " + fail + " gagal. Tekan Simpan perubahan untuk mencoba lagi." : ok + " status diperbarui");
+    renderAll();
+  }
+
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest ? e.target.closest("button,input") : null;
+    if (!t) return;
+    if (t.hasAttribute("data-st") || t.classList.contains("stage")) { st.f.status = t.getAttribute("data-st") || ""; if (st.f.status && st.f.status === st._last) {} renderAll(); return; }
+    if (t.hasAttribute("data-kat")) { st.f.kat = t.getAttribute("data-kat"); renderAll(); return; }
+    if (t.hasAttribute("data-save")) {
+      if (t.getAttribute("data-save") === "go") savePending(); else { st.pending = {}; renderAll(); }
+      return;
+    }
+    if (t.hasAttribute("data-bulk")) {
+      var v = t.getAttribute("data-bulk");
+      var ids = Object.keys(st.selected).filter(function (i) { return st.selected[i]; });
+      if (v === "__clear") { st.selected = {}; renderAll(); return; }
+      setPending(ids, v); st.selected = {}; renderAll(); return;
+    }
+    if (t.id === "selAll") {
+      var rows = visible(); rows.forEach(function (o) { st.selected[o.id] = t.checked; }); renderAll(); return;
+    }
+    if (t.hasAttribute("data-chk")) { st.selected[t.getAttribute("data-chk")] = t.checked; renderAll(); return; }
+  });
+  document.addEventListener("change", function (e) {
+    var t = e.target;
+    if (t.hasAttribute && t.hasAttribute("data-sel") && st.canEdit) setPending([t.getAttribute("data-sel")], t.value);
+    if (t.id === "lengan") { st.f.lengan = t.value; renderAll(); }
+  });
+  $("q").addEventListener("input", function (e) { st.f.q = e.target.value; renderList(); renderNote(); });
+
+  // ===== DATA PESANAN =====
+  // Untuk memperbarui status, ubah nilai "status" di bawah ini (diperiksa, produksi, selesai, kirim, diterima),
+  // lalu unggah ulang file ini ke Vercel.
+  var UPDATED = "7 Des 2026, 15.20 WIB";
+  var ORDERS = [{"no": 1, "nama": "Uniek", "lengan": "Pendek", "ukuran": "L", "kategori": "teu", "status": "diperiksa"},
+    {"no": 2, "nama": "Day", "lengan": "Panjang", "ukuran": "L", "kategori": "teu", "status": "diperiksa"},
+    {"no": 3, "nama": "Tenti", "lengan": "Panjang", "ukuran": "XL", "kategori": "jodoh", "status": "diperiksa"},
+    {"no": 4, "nama": "Tenti", "lengan": "Pendek", "ukuran": "XL", "kategori": "jodoh", "status": "diperiksa"},
+    {"no": 5, "nama": "Ruri", "lengan": "Panjang", "ukuran": "L", "kategori": "jodoh", "status": "diperiksa"},
+    {"no": 6, "nama": "Ruri", "lengan": "Pendek", "ukuran": "2XL", "kategori": "jodoh", "status": "diperiksa"},
+    {"no": 7, "nama": "Reen", "lengan": "Panjang", "ukuran": "M", "kategori": "teu", "status": "diperiksa"},
+    {"no": 8, "nama": "Juber", "lengan": "Panjang", "ukuran": "2XL", "kategori": "teu", "status": "diperiksa"},
+    {"no": 9, "nama": "Andy Noviadi", "lengan": "Panjang", "ukuran": "XL", "kategori": "teu", "status": "diperiksa"},
+    {"no": 10, "nama": "Sherly", "lengan": "Pendek", "ukuran": "XL", "kategori": "teu", "status": "diperiksa"},
+    {"no": 11, "nama": "Ayi Tata", "lengan": "Panjang", "ukuran": "L", "kategori": "teu", "status": "diperiksa"},
+    {"no": 12, "nama": "Tris", "lengan": "Panjang", "ukuran": "3XL", "kategori": "go91", "status": "diperiksa"},
+    {"no": 13, "nama": "Fifi Natifa", "lengan": "Panjang", "ukuran": "2XL", "kategori": "teu", "status": "diperiksa"},
+    {"no": 14, "nama": "Mang Ucup", "lengan": "Pendek", "ukuran": "XL", "kategori": "teu", "status": "diperiksa"},
+    {"no": 15, "nama": "Agus Sandi", "lengan": "Panjang", "ukuran": "3XL", "kategori": "teu", "status": "diperiksa"},
+    {"no": 16, "nama": "Tety Mulyati", "lengan": "Panjang", "ukuran": "XL", "kategori": "teu", "status": "diperiksa"},
+    {"no": 17, "nama": "Mylan", "lengan": "Pendek", "ukuran": "M", "kategori": "teu", "status": "diperiksa"},
+    {"no": 18, "nama": "Wid's", "lengan": "Pendek", "ukuran": "3XL", "kategori": "teu", "status": "diperiksa"},
+    {"no": 19, "nama": "MD", "lengan": "Pendek", "ukuran": "2XL", "kategori": "teu", "status": "diperiksa"},
+    {"no": 20, "nama": "Sobrih", "lengan": "Pendek", "ukuran": "S", "kategori": "teu", "status": "diperiksa"},
+    {"no": 21, "nama": "Aos", "lengan": "Panjang", "ukuran": "2XL", "kategori": "teu", "status": "diperiksa"},
+    {"no": 22, "nama": "Angki", "lengan": "Panjang", "ukuran": "L", "kategori": "teu", "status": "diperiksa"},
+    {"no": 23, "nama": "Budiman", "lengan": "Pendek", "ukuran": "M", "kategori": "teu", "status": "diperiksa"},
+    {"no": 24, "nama": "Indra Setiawan", "lengan": "Pendek", "ukuran": "XL", "kategori": "teu", "status": "diperiksa"},
+    {"no": 25, "nama": "Slamet Riyadi", "lengan": "Pendek", "ukuran": "L", "kategori": "teu", "status": "diperiksa"},
+    {"no": 26, "nama": "Soni", "lengan": "Panjang", "ukuran": "XL", "kategori": "go91", "status": "diperiksa"},
+    {"no": 27, "nama": "Tatang", "lengan": "Pendek", "ukuran": "XL", "kategori": "teu", "status": "diperiksa"},
+    {"no": 28, "nama": "Windy", "lengan": "Panjang", "ukuran": "XL", "kategori": "go91", "status": "diperiksa"},
+    {"no": 29, "nama": "Yeti", "lengan": "Panjang", "ukuran": "M", "kategori": "teu", "status": "diperiksa"},
+    {"no": 30, "nama": "Neneng Zaenar", "lengan": "Panjang", "ukuran": "M", "kategori": "teu", "status": "diperiksa"},
+    {"no": 31, "nama": "Neneng Sulis", "lengan": "Panjang", "ukuran": "XL", "kategori": "go91", "status": "diperiksa"},
+    {"no": 32, "nama": "Santi R", "lengan": "Pendek", "ukuran": "2XL", "kategori": "teu", "status": "diperiksa"},
+    {"no": 33, "nama": "Triset", "lengan": "Pendek", "ukuran": "3XL", "kategori": "teu", "status": "diperiksa"},
+    {"no": 34, "nama": "Rustiasari", "lengan": "Panjang", "ukuran": "M", "kategori": "teu", "status": "diperiksa"},
+    {"no": 35, "nama": "M. Ihsan", "lengan": "Pendek", "ukuran": "L", "kategori": "teu", "status": "diperiksa"},
+    {"no": 36, "nama": "Rieny Manan", "lengan": "Panjang", "ukuran": "3XL", "kategori": "teu", "status": "diperiksa"},
+    {"no": 37, "nama": "Denram", "lengan": "Pendek", "ukuran": "M", "kategori": "front", "status": "diperiksa"},
+    {"no": 38, "nama": "Dody", "lengan": "Pendek", "ukuran": "XL", "kategori": "jodoh", "status": "diperiksa"},
+    {"no": 39, "nama": "Dody", "lengan": "Panjang", "ukuran": "L", "kategori": "jodoh", "status": "diperiksa"},
+    {"no": 40, "nama": "Pipit", "lengan": "Panjang", "ukuran": "M", "kategori": "teu", "status": "diperiksa"},
+    {"no": 41, "nama": "Imas Hasanah", "lengan": "Panjang", "ukuran": "2XL", "kategori": "teu", "status": "diperiksa"},
+    {"no": 42, "nama": "Taopik", "lengan": "Pendek", "ukuran": "2XL", "kategori": "teu", "status": "diperiksa"},
+    {"no": 43, "nama": "Acoel", "lengan": "Pendek", "ukuran": "L", "kategori": "teu", "status": "diperiksa", "diperbarui": "2026-12-07T08:12:41.061Z"},
+    {"no": 44, "nama": "Agus Rahmawan", "lengan": "Pendek", "ukuran": "L", "kategori": "teu", "status": "diperiksa"},
+    {"no": 45, "nama": "Hanny", "lengan": "Panjang", "ukuran": "S", "kategori": "teu", "status": "diperiksa"},
+    {"no": 46, "nama": "Alin", "lengan": "Pendek", "ukuran": "3XL", "kategori": "teu", "status": "diperiksa"},
+    {"no": 47, "nama": "Alin", "lengan": "Panjang", "ukuran": "3XL", "kategori": "teu", "status": "diperiksa"},
+    {"no": 48, "nama": "Heri W", "lengan": "Pendek", "ukuran": "2XL", "kategori": "teu", "status": "diperiksa"},
+    {"no": 49, "nama": "M. Iksan", "lengan": "Pendek", "ukuran": "M", "kategori": "teu", "status": "diperiksa"},
+    {"no": 50, "nama": "M. Iksan", "lengan": "Pendek", "ukuran": "L", "kategori": "teu", "status": "diperiksa"},
+    {"no": 51, "nama": "Iwan Fox", "lengan": "Panjang", "ukuran": "XL", "kategori": "teu", "status": "diperiksa"},
+    {"no": 52, "nama": "Eki", "lengan": "Panjang", "ukuran": "3XL", "kategori": "teu", "status": "diperiksa"},
+    {"no": 53, "nama": "Samsul Buchori", "lengan": "Pendek", "ukuran": "3XL", "kategori": "teu", "status": "diperiksa"},
+    {"no": 54, "nama": "Norma", "lengan": "Panjang", "ukuran": "M", "kategori": "teu", "status": "diperiksa"},
+    {"no": 55, "nama": "Yanti Un", "lengan": "Panjang", "ukuran": "XL", "kategori": "teu", "status": "diperiksa"},
+    {"no": 56, "nama": "Joy", "lengan": "Pendek", "ukuran": "M", "kategori": "teu", "status": "diperiksa"},
+    {"no": 57, "nama": "Cahyo", "lengan": "Pendek", "ukuran": "L", "kategori": "teu", "status": "diperiksa"},
+    {"no": 58, "nama": "TengPram", "lengan": "Panjang", "ukuran": "L", "kategori": "teu", "status": "diperiksa"},
+    {"no": 59, "nama": "Ahmad Jae", "lengan": "Panjang", "ukuran": "M", "kategori": "teu", "status": "diperiksa"},
+    {"no": 60, "nama": "Grace", "lengan": "Panjang", "ukuran": "2XL", "kategori": "teu", "status": "diperiksa"},
+    {"no": 61, "nama": "Yulia Dewi", "lengan": "Panjang", "ukuran": "XL", "kategori": "teu", "status": "diperiksa"},
+    {"no": 62, "nama": "Ida Widaningsih", "lengan": "Panjang", "ukuran": "3XL", "kategori": "teu", "status": "diperiksa"},
+    {"no": 63, "nama": "Endang Saraswati", "lengan": "Panjang", "ukuran": "M", "kategori": "teu", "status": "diperiksa"},
+    {"no": 64, "nama": "John Lemon", "lengan": "Panjang", "ukuran": "L", "kategori": "teu", "status": "diperiksa"},
+    {"no": 65, "nama": "Diah Peni", "lengan": "Pendek", "ukuran": "M", "kategori": "teu", "status": "diperiksa"},
+    {"no": 66, "nama": "Haris Utomo", "lengan": "Pendek", "ukuran": "L", "kategori": "go91", "status": "diperiksa"},
+    {"no": 67, "nama": "Dikdik", "lengan": "Pendek", "ukuran": "L", "kategori": "teu", "status": "diperiksa"},
+    {"no": 68, "nama": "Yani", "lengan": "Pendek", "ukuran": "XL", "kategori": "teu", "status": "diperiksa"},
+    {"no": 69, "nama": "Titik", "lengan": "Panjang", "ukuran": "2XL", "kategori": "teu", "status": "diperiksa"},
+    {"no": 70, "nama": "Ntiw", "lengan": "Panjang", "ukuran": "XL", "kategori": "teu", "status": "diperiksa"},
+    {"no": 71, "nama": "Lia", "lengan": "Pendek", "ukuran": "L", "kategori": "teu", "status": "diperiksa"},
+    {"no": 72, "nama": "Manik", "lengan": "Panjang", "ukuran": "M", "kategori": "teu", "status": "diperiksa"},
+    {"no": 73, "nama": "Birin", "lengan": "Pendek", "ukuran": "S", "kategori": "go91", "status": "diperiksa"}];
+  // ===== AKHIR DATA =====
+
+  function start() {
+    st.canEdit = false;
+    st.orders = ORDERS.map(function (o) { var x = Object.assign({}, o); x.id = "o" + o.no; return x; });
+    st.orders.sort(function (a, b) { return a.nama.localeCompare(b.nama, "id") || (a.lengan < b.lengan ? -1 : 1) || (a.no || 0) - (b.no || 0); });
+    st.loaded = true;
+    $("live").classList.add("on");
+    $("liveText").textContent = "Diperbarui " + UPDATED;
+    renderAll();
+  }
+  start();
+})();
+</script>
+</html>
