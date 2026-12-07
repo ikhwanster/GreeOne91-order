@@ -92,7 +92,7 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
             aria-label="Urutkan pesanan"
             className="min-h-[44px] cursor-pointer rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800 focus:border-blue-600 focus:outline-none dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-blue-400"
           >
-            <option value="no-asc">Urut: No. 1–73</option>
+            <option value="no-asc">Urut: No. 1–72</option>
             <option value="nama-asc">Urut: Nama A–Z</option>
             <option value="ukuran">Urut: Ukuran (S–3XL)</option>
           </select>

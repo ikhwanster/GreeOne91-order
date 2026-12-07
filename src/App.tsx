@@ -24,7 +24,7 @@ import { OrderList } from './components/OrderList';
 import { OrderDetailSheet } from './components/OrderDetailSheet';
 import { BulkActionBar } from './components/BulkActionBar';
 
-const STORAGE_ORDERS_KEY = 'greeone91_35th_orders_v1';
+const STORAGE_ORDERS_KEY = 'greeone91_35th_orders_v2';
 const STORAGE_THEME_KEY = 'greeone91_35th_theme_v1';
 const STORAGE_VIDEO_KEY = 'greeone91_35th_video_v2';
 
