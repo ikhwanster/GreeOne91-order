@@ -1,5 +1,27 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Moon, Sun } from 'lucide-react';
+import { User, onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
+import {
+  collection,
+  doc,
+  getDocs,
+  limit,
+  onSnapshot,
+  query,
+  serverTimestamp,
+  setDoc,
+  where,
+  writeBatch,
+} from 'firebase/firestore';
+import {
+  ADMIN_EMAIL,
+  OperationType,
+  auth,
+  db,
+  googleProvider,
+  handleFirestoreError,
+  isAuthorizedAdminUser,
+} from './firebase';
 import {
   BATCH_LABEL,
   DEFAULT_DP_ENTRIES,
@@ -9,9 +31,11 @@ import {
   OrderCategory,
   OrderRecord,
   OrderStatus,
+  PaymentStatus,
   ShirtSize,
   SleeveType,
   SortMode,
+  TransferMethod,
   formatWibTime,
   getInitialOrders,
   ordersToCsv,
@@ -26,58 +50,20 @@ import { OrderList } from './components/OrderList';
 import { OrderDetailSheet } from './components/OrderDetailSheet';
 import { AdminOrderPatch, AdminPage } from './components/AdminPage';
 
-const STORAGE_ORDERS_KEY = 'greeone91_35th_orders_v4';
 const STORAGE_THEME_KEY = 'greeone91_35th_theme_v1';
-const STORAGE_VIDEO_KEY = 'greeone91_35th_video_v2';
-const STORAGE_DP_KEY = 'greeone91_35th_dp_v1';
 
 const ADMIN_USER = 'Admin';
 const ADMIN_PASS = 'Greeone9135';
 
-function normalizeOrderRecords(rawList: unknown[]): OrderRecord[] {
-  const fallback = getInitialOrders();
-  const byId = new Map<string, Partial<OrderRecord>>();
-  rawList.forEach((item) => {
-    if (item && typeof item === 'object' && 'id' in item) {
-      const rec = item as Partial<OrderRecord>;
-      if (typeof rec.id === 'string') {
-        byId.set(rec.id, rec);
-      }
-    }
-  });
-
-  return fallback.map((base) => {
-    const saved = byId.get(base.id);
-    if (!saved) return base;
-    return {
-      ...base,
-      status: saved.status ?? base.status,
-      pembayaran: saved.pembayaran ?? base.pembayaran,
-      transfer: saved.transfer ?? base.transfer,
-      catatanTransfer:
-        typeof saved.catatanTransfer === 'string'
-          ? saved.catatanTransfer
-          : base.catatanTransfer,
-      diperbarui:
-        typeof saved.diperbarui === 'string'
-          ? saved.diperbarui
-          : base.diperbarui,
-    };
-  });
+interface PublicStatusOverride {
+  status: OrderStatus;
+  diperbarui?: string;
 }
 
-function loadSavedOrders(): OrderRecord[] {
-  try {
-    const raw = localStorage.getItem(STORAGE_ORDERS_KEY);
-    if (!raw) return getInitialOrders();
-    const parsed = JSON.parse(raw);
-    if (Array.isArray(parsed) && parsed.length > 0) {
-      return normalizeOrderRecords(parsed);
-    }
-  } catch {
-    // Ignore storage read errors and fall back to default batch data
-  }
-  return getInitialOrders();
+interface AdminPaymentOverride {
+  pembayaran: PaymentStatus;
+  transfer: TransferMethod;
+  catatanTransfer: string;
 }
 
 function getInitialDarkTheme(): boolean {
@@ -95,8 +81,17 @@ function getInitialDarkTheme(): boolean {
 }
 
 export default function App() {
-  const [orders, setOrders] = useState<OrderRecord[]>(loadSavedOrders);
+  const [publicStatusMap, setPublicStatusMap] = useState<
+    Record<string, PublicStatusOverride>
+  >({});
+  const [adminPaymentMap, setAdminPaymentMap] = useState<
+    Record<string, AdminPaymentOverride>
+  >({});
   const [isDark, setIsDark] = useState<boolean>(getInitialDarkTheme);
+
+  const [authReady, setAuthReady] = useState(false);
+  const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
+  const [isSavingCloud, setIsSavingCloud] = useState(false);
 
   const [isAdminView, setIsAdminView] = useState(false);
   const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(false);
@@ -113,24 +108,17 @@ export default function App() {
   >({});
   const [detailOrderId, setDetailOrderId] = useState<string | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
-  const [videoUrl, setVideoUrl] = useState<string>(() => {
-    try {
-      return localStorage.getItem(STORAGE_VIDEO_KEY) || DEFAULT_PRODUCT_VIDEO;
-    } catch {
-      return DEFAULT_PRODUCT_VIDEO;
-    }
-  });
-  const [dpEntries, setDpEntries] = useState<DpEntry[]>(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_DP_KEY);
-      if (!raw) return DEFAULT_DP_ENTRIES;
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-    } catch {
-      // Ignore storage read errors
-    }
-    return DEFAULT_DP_ENTRIES;
-  });
+  const [cloudVideoUrl, setCloudVideoUrl] = useState<string>(
+    DEFAULT_PRODUCT_VIDEO
+  );
+  const [localBlobVideoUrl, setLocalBlobVideoUrl] = useState<string | null>(
+    null
+  );
+  const [dpEntries, setDpEntries] = useState<DpEntry[]>(DEFAULT_DP_ENTRIES);
+
+  const showToast = (msg: string) => {
+    setToastMsg(msg);
+  };
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', isDark);
@@ -143,13 +131,156 @@ export default function App() {
 
   useEffect(() => {
     if (!toastMsg) return;
-    const timer = window.setTimeout(() => setToastMsg(null), 2600);
+    const timer = window.setTimeout(() => setToastMsg(null), 3000);
     return () => window.clearTimeout(timer);
   }, [toastMsg]);
 
-  const showToast = (msg: string) => {
-    setToastMsg(msg);
-  };
+  // Firebase Auth readiness subscription
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      setFirebaseUser(user);
+      setAuthReady(true);
+    });
+    return unsubscribe;
+  }, []);
+
+  const isCloudAdmin = authReady && isAuthorizedAdminUser(firebaseUser);
+
+  // Public real-time sync: production statuses & public video URL (works on any device & incognito)
+  useEffect(() => {
+    const ordersQuery = query(
+      collection(db, 'orders'),
+      where('no', '>=', 1),
+      where('no', '<=', 500),
+      limit(100)
+    );
+
+    const unsubscribeOrders = onSnapshot(
+      ordersQuery,
+      (snapshot) => {
+        const nextMap: Record<string, PublicStatusOverride> = {};
+        snapshot.forEach((docSnap) => {
+          const data = docSnap.data();
+          if (typeof data.status === 'string') {
+            nextMap[docSnap.id] = {
+              status: data.status as OrderStatus,
+              diperbarui:
+                typeof data.diperbarui === 'string'
+                  ? data.diperbarui
+                  : undefined,
+            };
+          }
+        });
+        setPublicStatusMap(nextMap);
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.LIST, 'orders');
+      }
+    );
+
+    const publicConfigRef = doc(db, 'app_config', 'public');
+    const unsubscribePublicConfig = onSnapshot(
+      publicConfigRef,
+      (docSnap) => {
+        if (docSnap.exists()) {
+          const data = docSnap.data();
+          if (typeof data.videoUrl === 'string' && data.videoUrl.trim()) {
+            setCloudVideoUrl(data.videoUrl);
+            return;
+          }
+        }
+        setCloudVideoUrl(DEFAULT_PRODUCT_VIDEO);
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.GET, 'app_config/public');
+      }
+    );
+
+    return () => {
+      unsubscribeOrders();
+      unsubscribePublicConfig();
+    };
+  }, []);
+
+  // Admin-only real-time sync: payment/transfer details & DP Produksi (strictly gated on verified Admin)
+  useEffect(() => {
+    if (!isCloudAdmin) {
+      setAdminPaymentMap({});
+      setDpEntries(DEFAULT_DP_ENTRIES);
+      return;
+    }
+
+    const adminOrdersQuery = query(
+      collection(db, 'order_admin'),
+      where('no', '>=', 1),
+      where('no', '<=', 500),
+      limit(100)
+    );
+
+    const unsubscribeAdminOrders = onSnapshot(
+      adminOrdersQuery,
+      (snapshot) => {
+        const nextMap: Record<string, AdminPaymentOverride> = {};
+        snapshot.forEach((docSnap) => {
+          const data = docSnap.data();
+          nextMap[docSnap.id] = {
+            pembayaran: (data.pembayaran as PaymentStatus) ?? 'belum',
+            transfer: (data.transfer as TransferMethod) ?? 'belum',
+            catatanTransfer:
+              typeof data.catatanTransfer === 'string'
+                ? data.catatanTransfer
+                : '',
+          };
+        });
+        setAdminPaymentMap(nextMap);
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.LIST, 'order_admin');
+      }
+    );
+
+    const financeRef = doc(db, 'app_config', 'finance');
+    const unsubscribeFinance = onSnapshot(
+      financeRef,
+      (docSnap) => {
+        if (docSnap.exists()) {
+          const data = docSnap.data();
+          if (Array.isArray(data.dpEntries) && data.dpEntries.length > 0) {
+            setDpEntries(data.dpEntries as DpEntry[]);
+            return;
+          }
+        }
+        setDpEntries(DEFAULT_DP_ENTRIES);
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.GET, 'app_config/finance');
+      }
+    );
+
+    return () => {
+      unsubscribeAdminOrders();
+      unsubscribeFinance();
+    };
+  }, [isCloudAdmin]);
+
+  // Merge base Batch 1 catalog with live Firestore overrides
+  const orders = useMemo<OrderRecord[]>(() => {
+    const baseList = getInitialOrders();
+    return baseList.map((base) => {
+      const pub = publicStatusMap[base.id];
+      const adm = adminPaymentMap[base.id];
+      return {
+        ...base,
+        status: pub?.status ?? base.status,
+        diperbarui: pub?.diperbarui ?? base.diperbarui,
+        pembayaran: adm?.pembayaran ?? base.pembayaran,
+        transfer: adm?.transfer ?? base.transfer,
+        catatanTransfer: adm ? adm.catatanTransfer : base.catatanTransfer,
+      };
+    });
+  }, [publicStatusMap, adminPaymentMap]);
+
+  const activeVideoUrl = localBlobVideoUrl ?? cloudVideoUrl;
 
   const filteredOrders = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -186,6 +317,32 @@ export default function App() {
     setCategoryFilter('');
     setSleeveFilter('');
     setSizeFilter('');
+  };
+
+  const ensureCloudAdmin = async (): Promise<boolean> => {
+    if (isAuthorizedAdminUser(auth.currentUser)) {
+      return true;
+    }
+    try {
+      const cred = await signInWithPopup(auth, googleProvider);
+      if (!isAuthorizedAdminUser(cred.user)) {
+        await signOut(auth);
+        showToast(
+          `Gunakan akun Google admin (${ADMIN_EMAIL}) untuk sinkronisasi cloud.`
+        );
+        return false;
+      }
+      showToast('Akun Google Admin terhubung ke Cloud');
+      return true;
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      if (msg.includes('popup-closed-by-user')) {
+        showToast('Login Google dibatalkan');
+      } else {
+        showToast('Gagal menghubungkan akun Google Admin');
+      }
+      return false;
+    }
   };
 
   const handleAdminLogin = (userInput: string, passInput: string): boolean => {
@@ -253,35 +410,131 @@ export default function App() {
     });
   };
 
-  const handleSavePending = () => {
+  const handleSavePending = async () => {
     const changedIds = Object.keys(pendingPatches);
-    if (!changedIds.length) return;
+    if (!changedIds.length || isSavingCloud) return;
 
-    const nowIso = new Date().toISOString();
-    const updated = orders.map((order) => {
-      const patch = pendingPatches[order.id];
-      if (!patch) return order;
-      return {
-        ...order,
-        status: patch.status ?? order.status,
-        pembayaran: patch.pembayaran ?? order.pembayaran,
-        transfer: patch.transfer ?? order.transfer,
-        catatanTransfer:
-          patch.catatanTransfer !== undefined
-            ? patch.catatanTransfer
-            : order.catatanTransfer,
-        diperbarui: nowIso,
-      };
-    });
+    const ok = await ensureCloudAdmin();
+    if (!ok) return;
 
-    setOrders(updated);
-    setPendingPatches({});
+    setIsSavingCloud(true);
     try {
-      localStorage.setItem(STORAGE_ORDERS_KEY, JSON.stringify(updated));
-    } catch {
-      // Ignore storage errors
+      const nowIso = new Date().toISOString();
+      const batch = writeBatch(db);
+      let writeCount = 0;
+
+      changedIds.forEach((id) => {
+        const order = orders.find((o) => o.id === id);
+        const patch = pendingPatches[id];
+        if (!order || !patch) return;
+
+        const statusChanged =
+          patch.status !== undefined && patch.status !== order.status;
+        const adminChanged =
+          (patch.pembayaran !== undefined &&
+            patch.pembayaran !== order.pembayaran) ||
+          (patch.transfer !== undefined &&
+            patch.transfer !== order.transfer) ||
+          (patch.catatanTransfer !== undefined &&
+            patch.catatanTransfer !== (order.catatanTransfer ?? ''));
+
+        if (statusChanged) {
+          const nextStatus = patch.status ?? order.status;
+          batch.set(doc(db, 'orders', id), {
+            no: order.no,
+            status: nextStatus,
+            diperbarui: nowIso,
+            updatedAt: serverTimestamp(),
+          });
+          writeCount += 1;
+        }
+
+        if (adminChanged) {
+          const nextPembayaran = patch.pembayaran ?? order.pembayaran;
+          const nextTransfer = patch.transfer ?? order.transfer;
+          const nextCatatan = (
+            patch.catatanTransfer !== undefined
+              ? patch.catatanTransfer
+              : (order.catatanTransfer ?? '')
+          )
+            .trim()
+            .slice(0, 300);
+
+          batch.set(doc(db, 'order_admin', id), {
+            no: order.no,
+            pembayaran: nextPembayaran,
+            transfer: nextTransfer,
+            catatanTransfer: nextCatatan,
+            updatedAt: serverTimestamp(),
+          });
+          writeCount += 1;
+        }
+      });
+
+      if (writeCount > 0) {
+        await batch.commit();
+      }
+      setPendingPatches({});
+      showToast(`${changedIds.length} data pesanan tersimpan ke Cloud`);
+    } catch (error) {
+      handleFirestoreError(error, OperationType.WRITE, 'orders');
+    } finally {
+      setIsSavingCloud(false);
     }
-    showToast(`${changedIds.length} data pesanan disimpan`);
+  };
+
+  const handleSaveDpEntries = async (rawEntries: DpEntry[]) => {
+    if (isSavingCloud) return;
+    const ok = await ensureCloudAdmin();
+    if (!ok) return;
+
+    const sanitized = rawEntries.slice(0, 10).map((item, idx) => ({
+      id: (item.id || `dp-${idx + 1}`).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64) || `dp-${idx + 1}`,
+      label: (item.label || `DP ${idx + 1}`).trim().slice(0, 64) || `DP ${idx + 1}`,
+      amount: Math.min(1000000000, Math.max(0, Number(item.amount) || 0)),
+    }));
+
+    if (sanitized.length === 0) return;
+
+    setIsSavingCloud(true);
+    try {
+      await setDoc(doc(db, 'app_config', 'finance'), {
+        dpEntries: sanitized,
+        updatedAt: serverTimestamp(),
+      });
+      showToast('DP Produksi tersimpan ke Cloud');
+    } catch (error) {
+      handleFirestoreError(error, OperationType.WRITE, 'app_config/finance');
+    } finally {
+      setIsSavingCloud(false);
+    }
+  };
+
+  const handleChangeVideoUrl = async (nextUrl: string) => {
+    const trimmed = nextUrl.trim();
+    if (!trimmed) return;
+    if (trimmed.startsWith('blob:')) {
+      setLocalBlobVideoUrl(trimmed);
+      showToast('Pratinjau MP4 lokal aktif di browser ini saja');
+      return;
+    }
+    if (isSavingCloud) return;
+    const ok = await ensureCloudAdmin();
+    if (!ok) return;
+
+    setIsSavingCloud(true);
+    try {
+      setLocalBlobVideoUrl(null);
+      await setDoc(doc(db, 'app_config', 'public'), {
+        videoUrl: trimmed.slice(0, 500),
+        updatedAt: serverTimestamp(),
+      });
+      showToast('Video produk diperbarui di Cloud');
+    } catch (error) {
+      handleFirestoreError(error, OperationType.WRITE, 'app_config/public');
+    } finally {
+      setIsSavingCloud(false);
+    }
   };
 
   const handleExportCsv = (list: OrderRecord[]) => {
@@ -308,16 +561,42 @@ export default function App() {
     }
   };
 
-  const handleResetData = () => {
-    const fresh = getInitialOrders();
-    setOrders(fresh);
-    setPendingPatches({});
+  const handleResetData = async () => {
+    if (isSavingCloud) return;
+    const ok = await ensureCloudAdmin();
+    if (!ok) return;
+
+    setIsSavingCloud(true);
     try {
-      localStorage.removeItem(STORAGE_ORDERS_KEY);
-    } catch {
-      // Ignore storage errors
+      const batch = writeBatch(db);
+      const ordersSnap = await getDocs(
+        query(
+          collection(db, 'orders'),
+          where('no', '>=', 1),
+          where('no', '<=', 500),
+          limit(100)
+        )
+      );
+      ordersSnap.forEach((docSnap) => batch.delete(docSnap.ref));
+
+      const adminSnap = await getDocs(
+        query(
+          collection(db, 'order_admin'),
+          where('no', '>=', 1),
+          where('no', '<=', 500),
+          limit(100)
+        )
+      );
+      adminSnap.forEach((docSnap) => batch.delete(docSnap.ref));
+
+      await batch.commit();
+      setPendingPatches({});
+      showToast('Data semua perangkat dikembalikan ke daftar Batch 1 awal');
+    } catch (error) {
+      handleFirestoreError(error, OperationType.DELETE, 'orders');
+    } finally {
+      setIsSavingCloud(false);
     }
-    showToast('Data dikembalikan ke daftar Batch 1 awal');
   };
 
   const latestTimestamp = useMemo(() => {
@@ -353,38 +632,35 @@ export default function App() {
       {isAdminView ? (
         <AdminPage
           isAuthenticated={isAdminAuthenticated}
+          isCloudConnected={isCloudAdmin}
+          cloudEmail={firebaseUser?.email ?? null}
+          isSavingCloud={isSavingCloud}
           onLogin={handleAdminLogin}
+          onConnectGoogleAdmin={() => {
+            void ensureCloudAdmin();
+          }}
           onLogout={handleAdminLogout}
           onBackToPublic={() => setIsAdminView(false)}
           orders={orders}
           pendingPatches={pendingPatches}
           onPatchOrder={handlePatchOrder}
           onBulkPatchOrders={handleBulkPatchOrders}
-          onSavePending={handleSavePending}
+          onSavePending={() => {
+            void handleSavePending();
+          }}
           onCancelPending={() => setPendingPatches({})}
           onExportCsv={handleExportCsv}
           onCopyJson={handleCopyJson}
-          onResetData={handleResetData}
-          videoUrl={videoUrl}
+          onResetData={() => {
+            void handleResetData();
+          }}
+          videoUrl={activeVideoUrl}
           onChangeVideoUrl={(nextUrl) => {
-            setVideoUrl(nextUrl);
-            try {
-              if (!nextUrl.startsWith('blob:')) {
-                localStorage.setItem(STORAGE_VIDEO_KEY, nextUrl);
-              }
-            } catch {
-              // Ignore storage errors
-            }
-            showToast('Video produk diperbarui');
+            void handleChangeVideoUrl(nextUrl);
           }}
           dpEntries={dpEntries}
-          onChangeDpEntries={(nextEntries) => {
-            setDpEntries(nextEntries);
-            try {
-              localStorage.setItem(STORAGE_DP_KEY, JSON.stringify(nextEntries));
-            } catch {
-              // Ignore storage errors
-            }
+          onSaveDpEntries={(entries) => {
+            void handleSaveDpEntries(entries);
           }}
         />
       ) : (
@@ -453,7 +729,7 @@ export default function App() {
               }
             }}
             canEdit={false}
-            videoUrl={videoUrl}
+            videoUrl={activeVideoUrl}
             onChangeVideoUrl={() => {}}
           />
 

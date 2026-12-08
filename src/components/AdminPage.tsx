@@ -1,5 +1,7 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
+  Cloud,
+  CloudOff,
   Download,
   Eye,
   EyeOff,
@@ -39,7 +41,11 @@ export interface AdminOrderPatch {
 
 interface AdminPageProps {
   isAuthenticated: boolean;
+  isCloudConnected: boolean;
+  cloudEmail: string | null;
+  isSavingCloud: boolean;
   onLogin: (username: string, password: string) => boolean;
+  onConnectGoogleAdmin: () => void;
   onLogout: () => void;
   onBackToPublic: () => void;
   orders: OrderRecord[];
@@ -54,12 +60,16 @@ interface AdminPageProps {
   videoUrl: string;
   onChangeVideoUrl: (url: string) => void;
   dpEntries: DpEntry[];
-  onChangeDpEntries: (entries: DpEntry[]) => void;
+  onSaveDpEntries: (entries: DpEntry[]) => void;
 }
 
 export const AdminPage: React.FC<AdminPageProps> = ({
   isAuthenticated,
+  isCloudConnected,
+  cloudEmail,
+  isSavingCloud,
   onLogin,
+  onConnectGoogleAdmin,
   onLogout,
   onBackToPublic,
   orders,
@@ -74,7 +84,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   videoUrl,
   onChangeVideoUrl,
   dpEntries,
-  onChangeDpEntries,
+  onSaveDpEntries,
 }) => {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -94,6 +104,15 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   const [showVideoSettings, setShowVideoSettings] = useState(false);
   const [draftVideoUrl, setDraftVideoUrl] = useState(videoUrl);
   const [showDpEditor, setShowDpEditor] = useState(false);
+  const [draftDpEntries, setDraftDpEntries] = useState<DpEntry[]>(dpEntries);
+
+  useEffect(() => {
+    setDraftVideoUrl(videoUrl);
+  }, [videoUrl]);
+
+  useEffect(() => {
+    setDraftDpEntries(dpEntries);
+  }, [dpEntries]);
 
   const getEffectiveOrder = (order: OrderRecord): OrderRecord => {
     const patch = pendingPatches[order.id];
@@ -391,6 +410,47 @@ export const AdminPage: React.FC<AdminPageProps> = ({
         </div>
       </div>
 
+      {/* Cloud Sync Connection Banner */}
+      <div
+        className={`mb-5 flex flex-col justify-between gap-3 rounded-xl border px-4 py-3 sm:flex-row sm:items-center ${
+          isCloudConnected
+            ? 'border-emerald-200 bg-emerald-50/70 text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-200'
+            : 'border-amber-300 bg-amber-50/80 text-amber-950 dark:border-amber-800/70 dark:bg-amber-950/35 dark:text-amber-200'
+        }`}
+      >
+        <div className="flex items-start gap-2.5 sm:items-center">
+          {isCloudConnected ? (
+            <Cloud className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400 sm:mt-0" />
+          ) : (
+            <CloudOff className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400 sm:mt-0" />
+          )}
+          <div className="text-xs leading-relaxed">
+            {isCloudConnected ? (
+              <span>
+                <strong>Sinkronisasi Cloud aktif</strong>
+                {cloudEmail ? ` (${cloudEmail})` : ''} — Semua perubahan status
+                langsung tampil di perangkat lain dan browser incognito.
+              </span>
+            ) : (
+              <span>
+                <strong>Hubungkan Akun Google Admin</strong> agar perubahan
+                status tersimpan ke server database dan langsung terlihat di
+                perangkat lain maupun browser incognito.
+              </span>
+            )}
+          </div>
+        </div>
+        {!isCloudConnected && (
+          <button
+            type="button"
+            onClick={onConnectGoogleAdmin}
+            className="min-h-[40px] shrink-0 cursor-pointer rounded-lg bg-amber-700 px-3.5 text-xs font-semibold text-white transition-colors hover:bg-amber-800 dark:bg-amber-500 dark:text-slate-950 dark:hover:bg-amber-400"
+          >
+            Hubungkan Google Admin
+          </button>
+        )}
+      </div>
+
       {/* Video Settings Collapsible Panel */}
       {showVideoSettings && (
         <section className="mb-5 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
@@ -503,15 +563,15 @@ export const AdminPage: React.FC<AdminPageProps> = ({
 
           {showDpEditor && (
             <div className="mt-3 space-y-2 border-t border-slate-200 pt-3 dark:border-slate-800">
-              {dpEntries.map((entry, idx) => (
+              {draftDpEntries.map((entry, idx) => (
                 <div key={entry.id} className="flex items-center gap-2">
                   <input
                     type="text"
                     value={entry.label}
                     onChange={(e) => {
-                      const next = [...dpEntries];
+                      const next = [...draftDpEntries];
                       next[idx] = { ...entry, label: e.target.value };
-                      onChangeDpEntries(next);
+                      setDraftDpEntries(next);
                     }}
                     aria-label={`Label ${entry.label}`}
                     className="min-h-[38px] w-24 rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-base font-medium text-slate-800 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 sm:text-xs"
@@ -523,19 +583,19 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                     value={entry.amount}
                     onChange={(e) => {
                       const val = Math.max(0, Number(e.target.value) || 0);
-                      const next = [...dpEntries];
+                      const next = [...draftDpEntries];
                       next[idx] = { ...entry, amount: val };
-                      onChangeDpEntries(next);
+                      setDraftDpEntries(next);
                     }}
                     aria-label={`Nominal ${entry.label}`}
                     className="font-mono-tabular min-h-[38px] min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2.5 text-base text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 sm:text-xs"
                   />
-                  {dpEntries.length > 1 && (
+                  {draftDpEntries.length > 1 && (
                     <button
                       type="button"
                       onClick={() =>
-                        onChangeDpEntries(
-                          dpEntries.filter((item) => item.id !== entry.id)
+                        setDraftDpEntries(
+                          draftDpEntries.filter((item) => item.id !== entry.id)
                         )
                       }
                       aria-label={`Hapus ${entry.label}`}
@@ -547,28 +607,42 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                 </div>
               ))}
               <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (draftDpEntries.length >= 10) return;
+                      setDraftDpEntries([
+                        ...draftDpEntries,
+                        {
+                          id: `dp-${Date.now()}`,
+                          label: `DP ${draftDpEntries.length + 1}`,
+                          amount: 0,
+                        },
+                      ]);
+                    }}
+                    className="cursor-pointer text-xs font-medium text-blue-700 hover:underline dark:text-blue-400"
+                  >
+                    + Tambah tahap
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDraftDpEntries(DEFAULT_DP_ENTRIES);
+                      onSaveDpEntries(DEFAULT_DP_ENTRIES);
+                    }}
+                    className="cursor-pointer text-xs text-slate-500 hover:underline dark:text-slate-400"
+                  >
+                    Reset 1,8 + 3,5 jt
+                  </button>
+                </div>
                 <button
                   type="button"
-                  onClick={() =>
-                    onChangeDpEntries([
-                      ...dpEntries,
-                      {
-                        id: `dp-${Date.now()}`,
-                        label: `DP ${dpEntries.length + 1}`,
-                        amount: 0,
-                      },
-                    ])
-                  }
-                  className="cursor-pointer text-xs font-medium text-blue-700 hover:underline dark:text-blue-400"
+                  disabled={isSavingCloud}
+                  onClick={() => onSaveDpEntries(draftDpEntries)}
+                  className="min-h-[34px] cursor-pointer rounded-lg bg-amber-700 px-3 text-xs font-semibold text-white hover:bg-amber-800 disabled:opacity-50 dark:bg-amber-500 dark:text-slate-950"
                 >
-                  + Tambah tahap DP
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onChangeDpEntries(DEFAULT_DP_ENTRIES)}
-                  className="cursor-pointer text-xs text-slate-500 hover:underline dark:text-slate-400"
-                >
-                  Reset ke 1,8 jt + 3,5 jt
+                  Simpan DP
                 </button>
               </div>
             </div>
@@ -1257,10 +1331,15 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                 </button>
                 <button
                   type="button"
+                  disabled={isSavingCloud}
                   onClick={onSavePending}
-                  className="min-h-[36px] cursor-pointer rounded-lg bg-white px-3.5 text-xs font-semibold text-slate-900 transition-opacity hover:opacity-90 dark:bg-slate-900 dark:text-white"
+                  className="min-h-[36px] cursor-pointer rounded-lg bg-white px-3.5 text-xs font-semibold text-slate-900 transition-opacity hover:opacity-90 disabled:opacity-50 dark:bg-slate-900 dark:text-white"
                 >
-                  Simpan perubahan
+                  {isSavingCloud
+                    ? 'Menyimpan ke Cloud…'
+                    : isCloudConnected
+                      ? 'Simpan perubahan'
+                      : 'Hubungkan Google & Simpan'}
                 </button>
               </div>
             )}

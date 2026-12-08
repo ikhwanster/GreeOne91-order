@@ -1,0 +1,167 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default-Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Global Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'ikhwanster@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // 3. Entity Validation Blueprints
+    function isValidPublicOrder(data) {
+      return data.keys().hasAll(['no', 'status', 'diperbarui', 'updatedAt'])
+        && data.keys().hasOnly(['no', 'status', 'diperbarui', 'updatedAt'])
+        && data.no is int
+        && data.no >= 1 && data.no <= 500
+        && data.status is string
+        && data.status.size() <= 32
+        && data.status in ['diperiksa', 'produksi', 'selesai', 'kirim', 'diterima']
+        && data.diperbarui is string
+        && data.diperbarui.size() <= 40
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOrderAdmin(data) {
+      return data.keys().hasAll(['no', 'pembayaran', 'transfer', 'catatanTransfer', 'updatedAt'])
+        && data.keys().hasOnly(['no', 'pembayaran', 'transfer', 'catatanTransfer', 'updatedAt'])
+        && data.no is int
+        && data.no >= 1 && data.no <= 500
+        && data.pembayaran is string
+        && data.pembayaran.size() <= 16
+        && data.pembayaran in ['belum', 'dp', 'lunas']
+        && data.transfer is string
+        && data.transfer.size() <= 24
+        && data.transfer in ['belum', 'transfer', 'bca', 'mandiri', 'bri', 'bni', 'qris', 'tunai', 'lainnya']
+        && data.catatanTransfer is string
+        && data.catatanTransfer.size() <= 300
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPublicConfig(data) {
+      return data.keys().hasAll(['videoUrl', 'updatedAt'])
+        && data.keys().hasOnly(['videoUrl', 'updatedAt'])
+        && data.videoUrl is string
+        && data.videoUrl.size() >= 1
+        && data.videoUrl.size() <= 500
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDpEntryItem(item) {
+      return item is map
+        && item.keys().hasAll(['id', 'label', 'amount'])
+        && item.keys().hasOnly(['id', 'label', 'amount'])
+        && item.id is string
+        && item.id.size() >= 1 && item.id.size() <= 64
+        && item.label is string
+        && item.label.size() >= 1 && item.label.size() <= 64
+        && (item.amount is int || item.amount is float)
+        && item.amount >= 0 && item.amount <= 1000000000;
+    }
+
+    function isValidFinanceConfig(data) {
+      return data.keys().hasAll(['dpEntries', 'updatedAt'])
+        && data.keys().hasOnly(['dpEntries', 'updatedAt'])
+        && data.dpEntries is list
+        && data.dpEntries.size() >= 1
+        && data.dpEntries.size() <= 10
+        && isValidDpEntryItem(data.dpEntries[0])
+        && data.updatedAt is timestamp;
+    }
+
+    // 4. Collection Rules
+
+    // Public production status tracker: readable by everyone (incognito & other devices), writable only by Admin
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId);
+      allow list: if resource.data.no >= 1 && resource.data.no <= 500;
+      allow create: if isAdmin()
+        && isValidId(orderId)
+        && isValidPublicOrder(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(orderId)
+        && isValidPublicOrder(incoming())
+        && incoming().no == existing().no
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'diperbarui', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(orderId);
+    }
+
+    // Isolated Admin-only payment, transfer, and notes collection
+    match /order_admin/{orderId} {
+      allow get: if isAdmin() && isValidId(orderId);
+      allow list: if isAdmin() && resource.data.no >= 1 && resource.data.no <= 500;
+      allow create: if isAdmin()
+        && isValidId(orderId)
+        && isValidOrderAdmin(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(orderId)
+        && isValidOrderAdmin(incoming())
+        && incoming().no == existing().no
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['pembayaran', 'transfer', 'catatanTransfer', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(orderId);
+    }
+
+    // Public showcase configuration (product video URL)
+    match /app_config/public {
+      allow get: if true;
+      allow create: if isAdmin()
+        && isValidPublicConfig(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidPublicConfig(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['videoUrl', 'updatedAt']);
+      allow delete: if isAdmin();
+    }
+
+    // Isolated Admin-only finance config (DP Produksi)
+    match /app_config/finance {
+      allow get: if isAdmin();
+      allow create: if isAdmin()
+        && isValidFinanceConfig(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidFinanceConfig(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['dpEntries', 'updatedAt']);
+      allow delete: if isAdmin();
+    }
+
+    // Admin UID allowlist (read-only lookup by self)
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && request.auth.uid == adminUid;
+      allow list, create, update, delete: if false;
+    }
+  }
+}

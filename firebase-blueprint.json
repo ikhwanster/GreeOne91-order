@@ -1,0 +1,136 @@
+{
+  "entities": {
+    "OrderPublicStatus": {
+      "title": "OrderPublicStatus",
+      "description": "Publicly readable production status override for an order in the GreeOne91 35th batch.",
+      "type": "object",
+      "properties": {
+        "no": {
+          "type": "integer",
+          "description": "Sequential order number (1 to 72)."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["diperiksa", "produksi", "selesai", "kirim", "diterima"],
+          "maxLength": 32,
+          "description": "Current production stage of the shirt order."
+        },
+        "diperbarui": {
+          "type": "string",
+          "format": "date-time",
+          "maxLength": 40,
+          "description": "ISO-8601 timestamp string of the latest status update."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-verified Firestore timestamp."
+        }
+      },
+      "required": ["no", "status", "diperbarui", "updatedAt"]
+    },
+    "OrderAdminPayment": {
+      "title": "OrderAdminPayment",
+      "description": "Admin-only payment, transfer method, and transfer notes for an order.",
+      "type": "object",
+      "properties": {
+        "no": {
+          "type": "integer",
+          "description": "Sequential order number (1 to 72)."
+        },
+        "pembayaran": {
+          "type": "string",
+          "enum": ["belum", "dp", "lunas"],
+          "maxLength": 16,
+          "description": "Payment state of the order."
+        },
+        "transfer": {
+          "type": "string",
+          "enum": ["belum", "transfer", "bca", "mandiri", "bri", "bni", "qris", "tunai", "lainnya"],
+          "maxLength": 24,
+          "description": "Transfer method or channel."
+        },
+        "catatanTransfer": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Optional transfer reference or note."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-verified Firestore timestamp."
+        }
+      },
+      "required": ["no", "pembayaran", "transfer", "catatanTransfer", "updatedAt"]
+    },
+    "PublicAppConfig": {
+      "title": "PublicAppConfig",
+      "description": "Public product showcase configuration such as the active product video URL.",
+      "type": "object",
+      "properties": {
+        "videoUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Product video path or HTTPS URL."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-verified Firestore timestamp."
+        }
+      },
+      "required": ["videoUrl", "updatedAt"]
+    },
+    "FinanceAppConfig": {
+      "title": "FinanceAppConfig",
+      "description": "Admin-only production down payment (DP Produksi) breakdown entries.",
+      "type": "object",
+      "properties": {
+        "dpEntries": {
+          "type": "array",
+          "description": "Bounded list (max 10) of DP Produksi installments."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-verified Firestore timestamp."
+        }
+      },
+      "required": ["dpEntries", "updatedAt"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized admin UID lookup record.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "maxLength": 120
+        }
+      },
+      "required": ["email"]
+    }
+  },
+  "firestore": {
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/OrderPublicStatus" },
+      "description": "Publicly readable production status updates for each order (o1-o72), writable only by verified admin."
+    },
+    "/order_admin/{orderId}": {
+      "schema": { "$ref": "#/entities/OrderAdminPayment" },
+      "description": "Admin-only payment status, transfer method, and transfer notes isolated from public reads."
+    },
+    "/app_config/public": {
+      "schema": { "$ref": "#/entities/PublicAppConfig" },
+      "description": "Publicly readable showcase configuration (product video URL), writable only by verified admin."
+    },
+    "/app_config/finance": {
+      "schema": { "$ref": "#/entities/FinanceAppConfig" },
+      "description": "Admin-only DP Produksi entries, isolated from public reads."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Admin UID allowlist records."
+    }
+  }
+}
