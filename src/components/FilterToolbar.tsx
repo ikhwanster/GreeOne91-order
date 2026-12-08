@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Download, RotateCcw, Search, X } from 'lucide-react';
+import React from 'react';
+import { RotateCcw, Search, X } from 'lucide-react';
 import {
   CATEGORIES,
   OrderCategory,
@@ -20,10 +20,6 @@ interface FilterToolbarProps {
   onSortChange: (value: SortMode) => void;
   hasActiveFilters: boolean;
   onResetFilters: () => void;
-  canEdit: boolean;
-  onExportCsv: () => void;
-  onCopyJson: () => void;
-  onResetData: () => void;
 }
 
 export const FilterToolbar: React.FC<FilterToolbarProps> = ({
@@ -38,13 +34,7 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
   onSortChange,
   hasActiveFilters,
   onResetFilters,
-  canEdit,
-  onExportCsv,
-  onCopyJson,
-  onResetData,
 }) => {
-  const [confirmReset, setConfirmReset] = useState(false);
-
   return (
     <div className="mt-6 space-y-3" id="daftar-pesanan">
       <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
@@ -149,67 +139,16 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
           })}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {hasActiveFilters && (
-            <button
-              type="button"
-              onClick={onResetFilters}
-              className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-xs font-medium text-blue-700 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-950/40"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-              Reset filter
-            </button>
-          )}
-
-          {canEdit && (
-            <>
-              <button
-                type="button"
-                onClick={onExportCsv}
-                className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-              >
-                <Download className="h-3.5 w-3.5" />
-                Unduh CSV
-              </button>
-              <button
-                type="button"
-                onClick={onCopyJson}
-                className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-              >
-                Salin JSON
-              </button>
-              {confirmReset ? (
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onResetData();
-                      setConfirmReset(false);
-                    }}
-                    className="min-h-[40px] cursor-pointer whitespace-nowrap rounded-lg bg-red-600 px-3 text-xs font-semibold text-white hover:bg-red-700"
-                  >
-                    Ya, reset ke awal
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setConfirmReset(false)}
-                    className="min-h-[40px] cursor-pointer whitespace-nowrap rounded-lg px-2.5 text-xs font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
-                  >
-                    Batal
-                  </button>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setConfirmReset(true)}
-                  className="min-h-[40px] cursor-pointer whitespace-nowrap rounded-lg px-2.5 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
-                >
-                  Reset bawaan
-                </button>
-              )}
-            </>
-          )}
-        </div>
+        {hasActiveFilters && (
+          <button
+            type="button"
+            onClick={onResetFilters}
+            className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-xs font-medium text-blue-700 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-950/40"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            Reset filter
+          </button>
+        )}
       </div>
     </div>
   );

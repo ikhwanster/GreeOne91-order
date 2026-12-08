@@ -5,6 +5,33 @@ export type OrderStatus =
   | 'kirim'
   | 'diterima';
 
+export type PaymentStatus = 'belum' | 'dp' | 'lunas';
+
+export type TransferMethod =
+  | 'belum'
+  | 'transfer'
+  | 'bca'
+  | 'mandiri'
+  | 'bri'
+  | 'bni'
+  | 'qris'
+  | 'tunai'
+  | 'lainnya';
+
+export const PRICE_PENDEK = 125000;
+export const PRICE_PANJANG = 135000;
+
+export interface DpEntry {
+  id: string;
+  label: string;
+  amount: number;
+}
+
+export const DEFAULT_DP_ENTRIES: DpEntry[] = [
+  { id: 'dp1', label: 'DP 1', amount: 1800000 },
+  { id: 'dp2', label: 'DP 2', amount: 3500000 },
+];
+
 export type OrderCategory = 'teu' | 'jodoh' | 'front' | 'go91';
 export type SleeveType = 'Pendek' | 'Panjang';
 export type ShirtSize = 'S' | 'M' | 'L' | 'XL' | '2XL' | '3XL';
@@ -18,6 +45,9 @@ export interface OrderRecord {
   ukuran: ShirtSize;
   kategori: OrderCategory;
   status: OrderStatus;
+  pembayaran: PaymentStatus;
+  transfer: TransferMethod;
+  catatanTransfer?: string;
   diperbarui?: string;
 }
 
@@ -145,6 +175,55 @@ export const STATUSES: StatusMeta[] = [
   },
 ];
 
+export interface PaymentMeta {
+  key: PaymentStatus;
+  label: string;
+  textClass: string;
+  surfaceClass: string;
+  borderClass: string;
+}
+
+export const PAYMENT_STATUSES: PaymentMeta[] = [
+  {
+    key: 'belum',
+    label: 'Belum Bayar',
+    textClass: 'text-rose-800 dark:text-rose-300',
+    surfaceClass: 'bg-rose-50 dark:bg-rose-950/60',
+    borderClass: 'border-rose-200 dark:border-rose-800/60',
+  },
+  {
+    key: 'dp',
+    label: 'DP / Sebagian',
+    textClass: 'text-amber-800 dark:text-amber-300',
+    surfaceClass: 'bg-amber-50 dark:bg-amber-950/60',
+    borderClass: 'border-amber-200 dark:border-amber-800/60',
+  },
+  {
+    key: 'lunas',
+    label: 'Lunas',
+    textClass: 'text-emerald-800 dark:text-emerald-300',
+    surfaceClass: 'bg-emerald-50 dark:bg-emerald-950/60',
+    borderClass: 'border-emerald-200 dark:border-emerald-800/60',
+  },
+];
+
+export interface TransferMeta {
+  key: TransferMethod;
+  label: string;
+}
+
+export const TRANSFER_METHODS: TransferMeta[] = [
+  { key: 'belum', label: 'Belum Transfer' },
+  { key: 'transfer', label: 'Sudah Transfer' },
+  { key: 'bca', label: 'Transfer BCA' },
+  { key: 'mandiri', label: 'Transfer Mandiri' },
+  { key: 'bri', label: 'Transfer BRI' },
+  { key: 'bni', label: 'Transfer BNI' },
+  { key: 'qris', label: 'QRIS' },
+  { key: 'tunai', label: 'Tunai' },
+  { key: 'lainnya', label: 'Bank Lainnya' },
+];
+
 export const CATEGORIES: CategoryMeta[] = [
   {
     key: 'teu',
@@ -209,98 +288,120 @@ export const SHIRT_SIZES: ShirtSize[] = ['S', 'M', 'L', 'XL', '2XL', '3XL'];
 export const BATCH_LABEL = 'Batch 1 · 6 Desember 2026';
 export const INITIAL_UPDATED = '7 Des 2026, 15.20 WIB';
 
-const RAW_ORDERS: Omit<OrderRecord, 'id'>[] = [
-  { no: 1, nama: 'Uniek', lengan: 'Pendek', ukuran: 'L', kategori: 'teu', status: 'diperiksa' },
-  { no: 2, nama: 'Day', lengan: 'Panjang', ukuran: 'L', kategori: 'teu', status: 'diperiksa' },
-  { no: 3, nama: 'Tenti', lengan: 'Panjang', ukuran: 'XL', kategori: 'jodoh', status: 'diperiksa' },
-  { no: 4, nama: 'Tenti', lengan: 'Pendek', ukuran: 'XL', kategori: 'jodoh', status: 'diperiksa' },
-  { no: 5, nama: 'Ruri', lengan: 'Panjang', ukuran: 'L', kategori: 'jodoh', status: 'diperiksa' },
-  { no: 6, nama: 'Ruri', lengan: 'Pendek', ukuran: '2XL', kategori: 'jodoh', status: 'diperiksa' },
-  { no: 7, nama: 'Reen', lengan: 'Panjang', ukuran: 'M', kategori: 'teu', status: 'diperiksa' },
-  { no: 8, nama: 'Juber', lengan: 'Panjang', ukuran: '2XL', kategori: 'teu', status: 'diperiksa' },
-  { no: 9, nama: 'Andy Noviadi', lengan: 'Panjang', ukuran: 'XL', kategori: 'teu', status: 'diperiksa' },
-  { no: 10, nama: 'Sherly', lengan: 'Pendek', ukuran: 'XL', kategori: 'teu', status: 'diperiksa' },
-  { no: 11, nama: 'Ayi Tata', lengan: 'Panjang', ukuran: 'L', kategori: 'teu', status: 'diperiksa' },
-  { no: 12, nama: 'Tris', lengan: 'Panjang', ukuran: '3XL', kategori: 'go91', status: 'diperiksa' },
-  { no: 13, nama: 'Fifi Natifa', lengan: 'Panjang', ukuran: '2XL', kategori: 'teu', status: 'diperiksa' },
-  { no: 14, nama: 'Mang Ucup', lengan: 'Pendek', ukuran: 'XL', kategori: 'teu', status: 'diperiksa' },
-  { no: 15, nama: 'Agus Sandi', lengan: 'Panjang', ukuran: '3XL', kategori: 'teu', status: 'diperiksa' },
-  { no: 16, nama: 'Tety Mulyati', lengan: 'Panjang', ukuran: 'XL', kategori: 'teu', status: 'diperiksa' },
-  { no: 17, nama: 'Mylan', lengan: 'Pendek', ukuran: 'M', kategori: 'teu', status: 'diperiksa' },
-  { no: 18, nama: "Wid's", lengan: 'Pendek', ukuran: '3XL', kategori: 'teu', status: 'diperiksa' },
-  { no: 19, nama: 'MD', lengan: 'Pendek', ukuran: '2XL', kategori: 'teu', status: 'diperiksa' },
-  { no: 20, nama: 'Aos', lengan: 'Panjang', ukuran: '2XL', kategori: 'teu', status: 'diperiksa' },
-  { no: 21, nama: 'Angki', lengan: 'Panjang', ukuran: 'L', kategori: 'teu', status: 'diperiksa' },
-  { no: 22, nama: 'Budiman', lengan: 'Pendek', ukuran: 'M', kategori: 'teu', status: 'diperiksa' },
-  { no: 23, nama: 'Indra Setiawan', lengan: 'Pendek', ukuran: 'XL', kategori: 'teu', status: 'diperiksa' },
-  { no: 24, nama: 'Slamet Riyadi', lengan: 'Pendek', ukuran: 'L', kategori: 'teu', status: 'diperiksa' },
-  { no: 25, nama: 'Soni', lengan: 'Panjang', ukuran: 'XL', kategori: 'go91', status: 'diperiksa' },
-  { no: 26, nama: 'Tatang', lengan: 'Pendek', ukuran: 'XL', kategori: 'teu', status: 'diperiksa' },
-  { no: 27, nama: 'Windy', lengan: 'Panjang', ukuran: 'XL', kategori: 'go91', status: 'diperiksa' },
-  { no: 28, nama: 'Yeti', lengan: 'Panjang', ukuran: 'M', kategori: 'teu', status: 'diperiksa' },
-  { no: 29, nama: 'Neneng Zaenar', lengan: 'Panjang', ukuran: 'M', kategori: 'teu', status: 'diperiksa' },
-  { no: 30, nama: 'Neneng Sulis', lengan: 'Panjang', ukuran: 'XL', kategori: 'go91', status: 'diperiksa' },
-  { no: 31, nama: 'Santi R', lengan: 'Pendek', ukuran: '2XL', kategori: 'teu', status: 'diperiksa' },
-  { no: 32, nama: 'Triset', lengan: 'Pendek', ukuran: '3XL', kategori: 'teu', status: 'diperiksa' },
-  { no: 33, nama: 'Rustiasari', lengan: 'Panjang', ukuran: 'M', kategori: 'teu', status: 'diperiksa' },
-  { no: 34, nama: 'M. Ihsan', lengan: 'Pendek', ukuran: 'L', kategori: 'teu', status: 'diperiksa' },
-  { no: 35, nama: 'Rieny Manan', lengan: 'Panjang', ukuran: '3XL', kategori: 'teu', status: 'diperiksa' },
-  { no: 36, nama: 'Denram', lengan: 'Pendek', ukuran: 'M', kategori: 'front', status: 'diperiksa' },
-  { no: 37, nama: 'Dody', lengan: 'Pendek', ukuran: 'XL', kategori: 'jodoh', status: 'diperiksa' },
-  { no: 38, nama: 'Dody', lengan: 'Panjang', ukuran: 'L', kategori: 'jodoh', status: 'diperiksa' },
-  { no: 39, nama: 'Pipit', lengan: 'Panjang', ukuran: 'M', kategori: 'teu', status: 'diperiksa' },
-  { no: 40, nama: 'Imas Hasanah', lengan: 'Panjang', ukuran: '2XL', kategori: 'teu', status: 'diperiksa' },
-  { no: 41, nama: 'Taopik', lengan: 'Pendek', ukuran: '2XL', kategori: 'teu', status: 'diperiksa' },
+type RawSeedOrder = Omit<
+  OrderRecord,
+  'id' | 'pembayaran' | 'transfer' | 'catatanTransfer'
+> & {
+  pembayaran?: PaymentStatus;
+  transfer?: TransferMethod;
+  catatanTransfer?: string;
+};
+
+const RAW_ORDERS: RawSeedOrder[] = [
+  { no: 1, nama: 'Uniek', lengan: 'Pendek', ukuran: 'L', kategori: 'teu', status: 'diperiksa', pembayaran: 'lunas', transfer: 'transfer' },
+  { no: 2, nama: 'Day', lengan: 'Panjang', ukuran: 'L', kategori: 'teu', status: 'diperiksa', pembayaran: 'lunas', transfer: 'transfer' },
+  { no: 3, nama: 'Tenti', lengan: 'Panjang', ukuran: 'XL', kategori: 'jodoh', status: 'diperiksa', pembayaran: 'lunas', transfer: 'transfer' },
+  { no: 4, nama: 'Tenti', lengan: 'Pendek', ukuran: 'XL', kategori: 'jodoh', status: 'diperiksa', pembayaran: 'lunas', transfer: 'transfer' },
+  { no: 5, nama: 'Ruri', lengan: 'Panjang', ukuran: 'L', kategori: 'jodoh', status: 'diperiksa', pembayaran: 'lunas', transfer: 'transfer' },
+  { no: 6, nama: 'Ruri', lengan: 'Pendek', ukuran: '2XL', kategori: 'jodoh', status: 'diperiksa', pembayaran: 'lunas', transfer: 'transfer' },
+  { no: 7, nama: 'Reen', lengan: 'Panjang', ukuran: 'M', kategori: 'teu', status: 'diperiksa', pembayaran: 'lunas', transfer: 'transfer' },
+  { no: 8, nama: 'Juber', lengan: 'Panjang', ukuran: '2XL', kategori: 'teu', status: 'diperiksa', pembayaran: 'lunas', transfer: 'transfer' },
+  { no: 9, nama: 'Andy Noviadi', lengan: 'Panjang', ukuran: 'XL', kategori: 'teu', status: 'diperiksa', pembayaran: 'lunas', transfer: 'transfer' },
+  { no: 10, nama: 'Sherly', lengan: 'Pendek', ukuran: 'XL', kategori: 'teu', status: 'diperiksa', pembayaran: 'lunas', transfer: 'transfer' },
+  { no: 11, nama: 'Ayi Tata', lengan: 'Panjang', ukuran: 'L', kategori: 'teu', status: 'diperiksa', pembayaran: 'lunas', transfer: 'transfer' },
+  { no: 12, nama: 'Tris', lengan: 'Panjang', ukuran: '3XL', kategori: 'go91', status: 'diperiksa', pembayaran: 'lunas', transfer: 'transfer' },
+  { no: 13, nama: 'Fifi Natifa', lengan: 'Panjang', ukuran: '2XL', kategori: 'teu', status: 'diperiksa', pembayaran: 'lunas', transfer: 'transfer' },
+  { no: 14, nama: 'Mang Ucup', lengan: 'Pendek', ukuran: 'XL', kategori: 'teu', status: 'diperiksa', pembayaran: 'lunas', transfer: 'transfer' },
+  { no: 15, nama: 'Agus Sandi', lengan: 'Panjang', ukuran: '3XL', kategori: 'teu', status: 'diperiksa', pembayaran: 'lunas', transfer: 'transfer' },
+  { no: 16, nama: 'Tety Mulyati', lengan: 'Panjang', ukuran: 'XL', kategori: 'teu', status: 'diperiksa', pembayaran: 'belum', transfer: 'belum' },
+  { no: 17, nama: 'Mylan', lengan: 'Pendek', ukuran: 'M', kategori: 'teu', status: 'diperiksa', pembayaran: 'belum', transfer: 'belum' },
+  { no: 18, nama: "Wid's", lengan: 'Pendek', ukuran: '3XL', kategori: 'teu', status: 'diperiksa', pembayaran: 'lunas', transfer: 'transfer' },
+  { no: 19, nama: 'MD', lengan: 'Pendek', ukuran: '2XL', kategori: 'teu', status: 'diperiksa', pembayaran: 'lunas', transfer: 'transfer' },
+  { no: 20, nama: 'Sobrih', lengan: 'Pendek', ukuran: 'S', kategori: 'teu', status: 'diperiksa', pembayaran: 'lunas', transfer: 'transfer' },
+  { no: 21, nama: 'Aos', lengan: 'Panjang', ukuran: '2XL', kategori: 'teu', status: 'diperiksa', pembayaran: 'belum', transfer: 'belum' },
+  { no: 22, nama: 'Angki', lengan: 'Panjang', ukuran: 'L', kategori: 'teu', status: 'diperiksa', pembayaran: 'lunas', transfer: 'transfer' },
+  { no: 23, nama: 'Budiman', lengan: 'Pendek', ukuran: 'M', kategori: 'teu', status: 'diperiksa', pembayaran: 'belum', transfer: 'belum' },
+  { no: 24, nama: 'Indra Setiawan', lengan: 'Pendek', ukuran: 'XL', kategori: 'teu', status: 'diperiksa', pembayaran: 'lunas', transfer: 'transfer' },
+  { no: 25, nama: 'Slamet Riyadi', lengan: 'Pendek', ukuran: 'L', kategori: 'teu', status: 'diperiksa', pembayaran: 'lunas', transfer: 'transfer' },
+  { no: 26, nama: 'Soni', lengan: 'Panjang', ukuran: 'XL', kategori: 'go91', status: 'diperiksa', pembayaran: 'belum', transfer: 'belum' },
+  { no: 27, nama: 'Tatang', lengan: 'Pendek', ukuran: 'XL', kategori: 'teu', status: 'diperiksa', pembayaran: 'lunas', transfer: 'transfer' },
+  { no: 28, nama: 'Windy', lengan: 'Panjang', ukuran: 'XL', kategori: 'go91', status: 'diperiksa', pembayaran: 'lunas', transfer: 'transfer' },
+  { no: 29, nama: 'Yeti', lengan: 'Panjang', ukuran: 'M', kategori: 'teu', status: 'diperiksa', pembayaran: 'belum', transfer: 'belum' },
+  { no: 30, nama: 'Neneng Zaenar', lengan: 'Panjang', ukuran: 'M', kategori: 'teu', status: 'diperiksa', pembayaran: 'lunas', transfer: 'transfer' },
+  { no: 31, nama: 'Neneng Sulis', lengan: 'Panjang', ukuran: 'XL', kategori: 'go91', status: 'diperiksa', pembayaran: 'belum', transfer: 'belum' },
+  { no: 32, nama: 'Santi R', lengan: 'Pendek', ukuran: '2XL', kategori: 'teu', status: 'diperiksa', pembayaran: 'lunas', transfer: 'transfer' },
+  { no: 33, nama: 'Triset', lengan: 'Pendek', ukuran: '3XL', kategori: 'teu', status: 'diperiksa', pembayaran: 'lunas', transfer: 'transfer' },
+  { no: 34, nama: 'Rustiasari', lengan: 'Panjang', ukuran: 'M', kategori: 'teu', status: 'diperiksa', pembayaran: 'lunas', transfer: 'transfer' },
+  { no: 35, nama: 'M. Ihsan', lengan: 'Pendek', ukuran: 'L', kategori: 'teu', status: 'diperiksa', pembayaran: 'lunas', transfer: 'transfer' },
+  { no: 36, nama: 'Rieny Manan', lengan: 'Panjang', ukuran: '3XL', kategori: 'teu', status: 'diperiksa', pembayaran: 'belum', transfer: 'belum' },
+  { no: 37, nama: 'Denram', lengan: 'Pendek', ukuran: 'M', kategori: 'front', status: 'diperiksa', pembayaran: 'lunas', transfer: 'transfer' },
+  { no: 38, nama: 'Dody', lengan: 'Pendek', ukuran: 'XL', kategori: 'jodoh', status: 'diperiksa', pembayaran: 'lunas', transfer: 'transfer' },
+  { no: 39, nama: 'Dody', lengan: 'Panjang', ukuran: 'L', kategori: 'jodoh', status: 'diperiksa', pembayaran: 'lunas', transfer: 'transfer' },
+  { no: 40, nama: 'Pipit', lengan: 'Panjang', ukuran: 'M', kategori: 'teu', status: 'diperiksa', pembayaran: 'belum', transfer: 'belum' },
+  { no: 41, nama: 'Imas Hasanah', lengan: 'Panjang', ukuran: '2XL', kategori: 'teu', status: 'diperiksa', pembayaran: 'lunas', transfer: 'transfer' },
+  { no: 42, nama: 'Taopik', lengan: 'Pendek', ukuran: '2XL', kategori: 'teu', status: 'diperiksa', pembayaran: 'belum', transfer: 'belum' },
   {
-    no: 42,
+    no: 43,
     nama: 'Acoel',
     lengan: 'Pendek',
     ukuran: 'L',
     kategori: 'teu',
     status: 'diperiksa',
+    pembayaran: 'belum',
+    transfer: 'belum',
     diperbarui: '2026-12-07T08:12:41.061Z',
   },
-  { no: 43, nama: 'Agus Rahmawan', lengan: 'Pendek', ukuran: 'L', kategori: 'teu', status: 'diperiksa' },
-  { no: 44, nama: 'Hanny', lengan: 'Panjang', ukuran: 'S', kategori: 'teu', status: 'diperiksa' },
-  { no: 45, nama: 'Alin', lengan: 'Pendek', ukuran: '3XL', kategori: 'teu', status: 'diperiksa' },
-  { no: 46, nama: 'Alin', lengan: 'Panjang', ukuran: '3XL', kategori: 'teu', status: 'diperiksa' },
-  { no: 47, nama: 'Heri W', lengan: 'Pendek', ukuran: '2XL', kategori: 'teu', status: 'diperiksa' },
-  { no: 48, nama: 'M. Iksan', lengan: 'Pendek', ukuran: 'M', kategori: 'teu', status: 'diperiksa' },
-  { no: 49, nama: 'M. Iksan', lengan: 'Pendek', ukuran: 'L', kategori: 'teu', status: 'diperiksa' },
-  { no: 50, nama: 'Iwan Fox', lengan: 'Panjang', ukuran: 'XL', kategori: 'teu', status: 'diperiksa' },
-  { no: 51, nama: 'Eki', lengan: 'Panjang', ukuran: '3XL', kategori: 'teu', status: 'diperiksa' },
-  { no: 52, nama: 'Samsul Buchori', lengan: 'Pendek', ukuran: '3XL', kategori: 'teu', status: 'diperiksa' },
-  { no: 53, nama: 'Norma', lengan: 'Panjang', ukuran: 'M', kategori: 'teu', status: 'diperiksa' },
-  { no: 54, nama: 'Yanti Un', lengan: 'Panjang', ukuran: 'XL', kategori: 'teu', status: 'diperiksa' },
-  { no: 55, nama: 'Joy', lengan: 'Pendek', ukuran: 'M', kategori: 'teu', status: 'diperiksa' },
-  { no: 56, nama: 'Cahyo', lengan: 'Pendek', ukuran: 'L', kategori: 'teu', status: 'diperiksa' },
-  { no: 57, nama: 'TengPram', lengan: 'Panjang', ukuran: 'L', kategori: 'teu', status: 'diperiksa' },
-  { no: 58, nama: 'Ahmad Jae', lengan: 'Panjang', ukuran: 'M', kategori: 'teu', status: 'diperiksa' },
-  { no: 59, nama: 'Grace', lengan: 'Panjang', ukuran: '2XL', kategori: 'teu', status: 'diperiksa' },
-  { no: 60, nama: 'Yulia Dewi', lengan: 'Panjang', ukuran: 'XL', kategori: 'teu', status: 'diperiksa' },
-  { no: 61, nama: 'Ida Widaningsih', lengan: 'Panjang', ukuran: '3XL', kategori: 'teu', status: 'diperiksa' },
-  { no: 62, nama: 'Endang Saraswati', lengan: 'Panjang', ukuran: 'M', kategori: 'teu', status: 'diperiksa' },
-  { no: 63, nama: 'John Lemon', lengan: 'Panjang', ukuran: 'L', kategori: 'teu', status: 'diperiksa' },
-  { no: 64, nama: 'Diah Peni', lengan: 'Pendek', ukuran: 'M', kategori: 'teu', status: 'diperiksa' },
-  { no: 65, nama: 'Haris Utomo', lengan: 'Pendek', ukuran: 'L', kategori: 'go91', status: 'diperiksa' },
-  { no: 66, nama: 'Dikdik', lengan: 'Pendek', ukuran: 'L', kategori: 'teu', status: 'diperiksa' },
-  { no: 67, nama: 'Yani', lengan: 'Pendek', ukuran: 'XL', kategori: 'teu', status: 'diperiksa' },
-  { no: 68, nama: 'Titik', lengan: 'Panjang', ukuran: '2XL', kategori: 'teu', status: 'diperiksa' },
-  { no: 69, nama: 'Ntiw', lengan: 'Panjang', ukuran: 'XL', kategori: 'teu', status: 'diperiksa' },
-  { no: 70, nama: 'Lia', lengan: 'Pendek', ukuran: 'L', kategori: 'teu', status: 'diperiksa' },
-  { no: 71, nama: 'Manik', lengan: 'Panjang', ukuran: 'M', kategori: 'teu', status: 'diperiksa' },
-  { no: 72, nama: 'Birin', lengan: 'Pendek', ukuran: 'S', kategori: 'go91', status: 'diperiksa' },
+  { no: 44, nama: 'Agus Rahmawan', lengan: 'Pendek', ukuran: 'L', kategori: 'teu', status: 'diperiksa', pembayaran: 'lunas', transfer: 'transfer' },
+  { no: 45, nama: 'Hanny', lengan: 'Panjang', ukuran: 'S', kategori: 'teu', status: 'diperiksa', pembayaran: 'lunas', transfer: 'transfer' },
+  { no: 46, nama: 'Alin', lengan: 'Pendek', ukuran: '3XL', kategori: 'teu', status: 'diperiksa', pembayaran: 'belum', transfer: 'belum' },
+  { no: 47, nama: 'Alin', lengan: 'Panjang', ukuran: '3XL', kategori: 'teu', status: 'diperiksa', pembayaran: 'belum', transfer: 'belum' },
+  { no: 48, nama: 'Heri W', lengan: 'Pendek', ukuran: '2XL', kategori: 'teu', status: 'diperiksa', pembayaran: 'lunas', transfer: 'transfer' },
+  { no: 49, nama: 'M. Iksan', lengan: 'Pendek', ukuran: 'M', kategori: 'teu', status: 'diperiksa', pembayaran: 'lunas', transfer: 'transfer' },
+  { no: 50, nama: 'M. Iksan', lengan: 'Pendek', ukuran: 'L', kategori: 'teu', status: 'diperiksa', pembayaran: 'lunas', transfer: 'transfer' },
+  { no: 51, nama: 'Iwan Fox', lengan: 'Panjang', ukuran: 'XL', kategori: 'teu', status: 'diperiksa', pembayaran: 'lunas', transfer: 'transfer' },
+  { no: 52, nama: 'Eki', lengan: 'Panjang', ukuran: '3XL', kategori: 'teu', status: 'diperiksa', pembayaran: 'belum', transfer: 'belum' },
+  { no: 53, nama: 'Samsul Buchori', lengan: 'Pendek', ukuran: '3XL', kategori: 'teu', status: 'diperiksa', pembayaran: 'belum', transfer: 'belum' },
+  { no: 54, nama: 'Norma', lengan: 'Panjang', ukuran: 'M', kategori: 'teu', status: 'diperiksa', pembayaran: 'lunas', transfer: 'transfer' },
+  { no: 55, nama: 'Yanti Un', lengan: 'Panjang', ukuran: 'XL', kategori: 'teu', status: 'diperiksa', pembayaran: 'belum', transfer: 'belum' },
+  { no: 56, nama: 'Joy', lengan: 'Pendek', ukuran: 'M', kategori: 'teu', status: 'diperiksa', pembayaran: 'belum', transfer: 'belum' },
+  { no: 57, nama: 'Cahyo', lengan: 'Pendek', ukuran: 'L', kategori: 'teu', status: 'diperiksa', pembayaran: 'lunas', transfer: 'transfer' },
+  { no: 58, nama: 'TengPram', lengan: 'Panjang', ukuran: 'L', kategori: 'teu', status: 'diperiksa', pembayaran: 'belum', transfer: 'belum' },
+  { no: 59, nama: 'Ahmad Jae', lengan: 'Panjang', ukuran: 'M', kategori: 'teu', status: 'diperiksa', pembayaran: 'lunas', transfer: 'transfer' },
+  { no: 60, nama: 'Grace', lengan: 'Panjang', ukuran: '2XL', kategori: 'teu', status: 'diperiksa', pembayaran: 'lunas', transfer: 'transfer' },
+  { no: 61, nama: 'Yulia Dewi', lengan: 'Panjang', ukuran: 'XL', kategori: 'teu', status: 'diperiksa', pembayaran: 'lunas', transfer: 'transfer' },
+  { no: 62, nama: 'Ida Widaningsih', lengan: 'Panjang', ukuran: '3XL', kategori: 'teu', status: 'diperiksa', pembayaran: 'lunas', transfer: 'transfer' },
+  { no: 63, nama: 'Endang Saraswati', lengan: 'Panjang', ukuran: 'M', kategori: 'teu', status: 'diperiksa', pembayaran: 'lunas', transfer: 'transfer' },
+  { no: 64, nama: 'John Lemon', lengan: 'Panjang', ukuran: 'L', kategori: 'teu', status: 'diperiksa', pembayaran: 'lunas', transfer: 'transfer' },
+  { no: 65, nama: 'Diah Peni', lengan: 'Pendek', ukuran: 'M', kategori: 'teu', status: 'diperiksa', pembayaran: 'belum', transfer: 'belum' },
+  { no: 66, nama: 'Haris Utomo', lengan: 'Pendek', ukuran: 'L', kategori: 'go91', status: 'diperiksa', pembayaran: 'lunas', transfer: 'transfer' },
+  { no: 67, nama: 'Dikdik', lengan: 'Pendek', ukuran: 'L', kategori: 'teu', status: 'diperiksa', pembayaran: 'lunas', transfer: 'transfer' },
+  { no: 68, nama: 'Yani', lengan: 'Pendek', ukuran: 'XL', kategori: 'teu', status: 'diperiksa', pembayaran: 'lunas', transfer: 'transfer' },
+  { no: 69, nama: 'Titik', lengan: 'Panjang', ukuran: '2XL', kategori: 'teu', status: 'diperiksa', pembayaran: 'belum', transfer: 'belum' },
+  { no: 70, nama: 'Ntiw', lengan: 'Panjang', ukuran: 'XL', kategori: 'teu', status: 'diperiksa', pembayaran: 'lunas', transfer: 'transfer' },
+  { no: 71, nama: 'Lia', lengan: 'Pendek', ukuran: 'L', kategori: 'teu', status: 'diperiksa', pembayaran: 'belum', transfer: 'belum' },
+  { no: 72, nama: 'Manik', lengan: 'Panjang', ukuran: 'M', kategori: 'teu', status: 'diperiksa', pembayaran: 'belum', transfer: 'belum' },
 ];
 
 export function getInitialOrders(): OrderRecord[] {
   return RAW_ORDERS.map((order) => ({
     ...order,
     id: `o${order.no}`,
+    pembayaran: order.pembayaran ?? 'belum',
+    transfer: order.transfer ?? 'belum',
+    catatanTransfer: order.catatanTransfer ?? '',
   }));
 }
 
 export function getStatusMeta(key: OrderStatus): StatusMeta {
   return STATUSES.find((s) => s.key === key) ?? STATUSES[0];
+}
+
+export function getPaymentMeta(key: PaymentStatus): PaymentMeta {
+  return PAYMENT_STATUSES.find((p) => p.key === key) ?? PAYMENT_STATUSES[0];
+}
+
+export function getTransferMeta(key: TransferMethod): TransferMeta {
+  return TRANSFER_METHODS.find((t) => t.key === key) ?? TRANSFER_METHODS[0];
 }
 
 export function getCategoryMeta(key: OrderCategory): CategoryMeta {
@@ -354,20 +455,61 @@ export function sortOrders(orders: OrderRecord[], mode: SortMode): OrderRecord[]
   );
 }
 
-export function ordersToCsv(orders: OrderRecord[]): string {
-  const header = ['No', 'Nama', 'Kategori', 'Lengan', 'Ukuran', 'Status', 'Diperbarui'];
+export function getOrderPrice(order: Pick<OrderRecord, 'lengan'>): number {
+  return order.lengan === 'Panjang' ? PRICE_PANJANG : PRICE_PENDEK;
+}
+
+export function formatRupiah(amount: number): string {
+  return 'Rp ' + amount.toLocaleString('id-ID');
+}
+
+export function ordersToCsv(
+  orders: OrderRecord[],
+  includeAdminFields = false
+): string {
+  const header = includeAdminFields
+    ? [
+        'No',
+        'Nama',
+        'Kategori',
+        'Lengan',
+        'Ukuran',
+        'Harga',
+        'Status Produksi',
+        'Pembayaran',
+        'Transfer',
+        'Catatan Transfer',
+        'Diperbarui',
+      ]
+    : ['No', 'Nama', 'Kategori', 'Lengan', 'Ukuran', 'Status', 'Diperbarui'];
   const escapeCell = (val: string | number) => {
     const str = String(val);
     return /[",\n]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
   };
-  const rows = orders.map((o) => [
-    o.no,
-    o.nama,
-    getCategoryMeta(o.kategori).label,
-    o.lengan,
-    o.ukuran,
-    getStatusMeta(o.status).label,
-    o.diperbarui ? formatWibTime(o.diperbarui) : '',
-  ]);
+  const rows = orders.map((o) =>
+    includeAdminFields
+      ? [
+          o.no,
+          o.nama,
+          getCategoryMeta(o.kategori).label,
+          o.lengan,
+          o.ukuran,
+          getOrderPrice(o),
+          getStatusMeta(o.status).label,
+          getPaymentMeta(o.pembayaran).label,
+          getTransferMeta(o.transfer).label,
+          o.catatanTransfer ?? '',
+          o.diperbarui ? formatWibTime(o.diperbarui) : '',
+        ]
+      : [
+          o.no,
+          o.nama,
+          getCategoryMeta(o.kategori).label,
+          o.lengan,
+          o.ukuran,
+          getStatusMeta(o.status).label,
+          o.diperbarui ? formatWibTime(o.diperbarui) : '',
+        ]
+  );
   return [header, ...rows].map((r) => r.map(escapeCell).join(',')).join('\n');
 }

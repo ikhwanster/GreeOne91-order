@@ -75,10 +75,24 @@ export const ProductShowcase: React.FC<ProductShowcaseProps> = ({
     setShowVideoInput(false);
   };
 
+  const isSafeVideoUrl = (value: string): boolean => {
+    if (value.startsWith('/')) return true;
+    try {
+      const parsed = new URL(value);
+      return (
+        parsed.protocol === 'https:' ||
+        parsed.protocol === 'http:' ||
+        parsed.protocol === 'blob:'
+      );
+    } catch {
+      return false;
+    }
+  };
+
   const handleSaveVideoUrl = (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = draftUrl.trim();
-    if (!trimmed) return;
+    if (!trimmed || !isSafeVideoUrl(trimmed)) return;
     onChangeVideoUrl(trimmed);
     setShowVideoInput(false);
   };
