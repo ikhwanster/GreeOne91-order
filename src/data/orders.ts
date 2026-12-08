@@ -317,7 +317,7 @@ const RAW_ORDERS: RawSeedOrder[] = [
   { no: 17, nama: 'Mylan', lengan: 'Pendek', ukuran: 'M', kategori: 'teu', status: 'diperiksa', pembayaran: 'belum', transfer: 'belum' },
   { no: 18, nama: "Wid's", lengan: 'Pendek', ukuran: '3XL', kategori: 'teu', status: 'diperiksa', pembayaran: 'lunas', transfer: 'transfer' },
   { no: 19, nama: 'MD', lengan: 'Pendek', ukuran: '2XL', kategori: 'teu', status: 'diperiksa', pembayaran: 'lunas', transfer: 'transfer' },
-  { no: 20, nama: 'Sobrih', lengan: 'Pendek', ukuran: 'S', kategori: 'teu', status: 'diperiksa', pembayaran: 'lunas', transfer: 'transfer' },
+  { no: 20, nama: 'Sobrih', lengan: 'Pendek', ukuran: 'S', kategori: 'go91', status: 'diperiksa', pembayaran: 'lunas', transfer: 'transfer' },
   { no: 21, nama: 'Aos', lengan: 'Panjang', ukuran: '2XL', kategori: 'teu', status: 'diperiksa', pembayaran: 'belum', transfer: 'belum' },
   { no: 22, nama: 'Angki', lengan: 'Panjang', ukuran: 'L', kategori: 'teu', status: 'diperiksa', pembayaran: 'lunas', transfer: 'transfer' },
   { no: 23, nama: 'Budiman', lengan: 'Pendek', ukuran: 'M', kategori: 'teu', status: 'diperiksa', pembayaran: 'belum', transfer: 'belum' },
