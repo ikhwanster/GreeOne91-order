@@ -1,7 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Moon, Sun } from 'lucide-react';
-import { User, onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
 import {
+  User,
+  getRedirectResult,
+  onAuthStateChanged,
+  signInWithPopup,
+  signInWithRedirect,
+  signOut,
+} from 'firebase/auth';
+import {
+  DocumentData,
+  QuerySnapshot,
   collection,
   doc,
   getDocs,
@@ -15,6 +24,7 @@ import {
 } from 'firebase/firestore';
 import {
   ADMIN_EMAIL,
+  FIREBASE_PROJECT_ID,
   OperationType,
   auth,
   db,
@@ -80,6 +90,38 @@ function getInitialDarkTheme(): boolean {
   );
 }
 
+const REDIRECT_PENDING_KEY = 'greeone91_admin_redirect_pending';
+
+function formatGoogleAuthError(err: unknown): string {
+  const code =
+    typeof err === 'object' && err !== null && 'code' in err
+      ? String((err as { code?: unknown }).code ?? '')
+      : '';
+  const message = err instanceof Error ? err.message : String(err ?? '');
+  const host = typeof window !== 'undefined' ? window.location.hostname : '';
+
+  if (code === 'auth/unauthorized-domain' || message.includes('unauthorized-domain')) {
+    return `Domain "${host}" belum terdaftar di Firebase Authorized Domains (Project: ${FIREBASE_PROJECT_ID}). Tambahkan domain tersebut di Firebase Console → Authentication → Settings → Authorized domains.`;
+  }
+  if (code === 'auth/popup-blocked' || message.includes('popup-blocked')) {
+    return 'Pop-up login Google diblokir oleh browser. Izinkan pop-up untuk situs ini atau gunakan tombol Login Mode Redirect di sebelah.';
+  }
+  if (code === 'auth/operation-not-allowed' || message.includes('operation-not-allowed')) {
+    return 'Provider Google Sign-In belum aktif di Firebase Console → Authentication → Sign-in method.';
+  }
+  if (
+    code === 'auth/popup-closed-by-user' ||
+    code === 'auth/cancelled-popup-request' ||
+    message.includes('popup-closed-by-user')
+  ) {
+    return 'Jendela login Google ditutup sebelum proses selesai. Coba klik Hubungkan Google Admin lagi atau gunakan Login Mode Redirect.';
+  }
+  if (code === 'auth/network-request-failed') {
+    return 'Koneksi internet terputus saat menghubungi Google Auth. Periksa jaringan lalu coba lagi.';
+  }
+  return `Gagal menghubungkan ke Google Admin (${code || message || 'error tidak diketahui'}). Coba tombol Login Mode Redirect.`;
+}
+
 export default function App() {
   const [publicStatusMap, setPublicStatusMap] = useState<
     Record<string, PublicStatusOverride>
@@ -91,6 +133,7 @@ export default function App() {
 
   const [authReady, setAuthReady] = useState(false);
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
+  const [cloudAuthError, setCloudAuthError] = useState<string | null>(null);
   const [isSavingCloud, setIsSavingCloud] = useState(false);
 
   const [isAdminView, setIsAdminView] = useState(false);
@@ -135,12 +178,55 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [toastMsg]);
 
-  // Firebase Auth readiness subscription
+  // Firebase Auth readiness & redirect login completion
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
       setFirebaseUser(user);
       setAuthReady(true);
+      if (isAuthorizedAdminUser(user)) {
+        setCloudAuthError(null);
+      }
     });
+
+    getRedirectResult(auth)
+      .then(async (result) => {
+        let wasPending = false;
+        try {
+          wasPending = sessionStorage.getItem(REDIRECT_PENDING_KEY) === '1';
+          sessionStorage.removeItem(REDIRECT_PENDING_KEY);
+        } catch {
+          // Ignore storage errors
+        }
+        if (!result?.user) return;
+        if (wasPending) {
+          setIsAdminView(true);
+          setIsAdminAuthenticated(true);
+        }
+        if (!isAuthorizedAdminUser(result.user)) {
+          await signOut(auth);
+          const msg = `Gunakan akun Google admin (${ADMIN_EMAIL}) untuk sinkronisasi cloud.`;
+          setCloudAuthError(msg);
+          showToast(msg);
+          return;
+        }
+        setCloudAuthError(null);
+        showToast('Akun Google Admin terhubung ke Cloud');
+      })
+      .catch((err) => {
+        let wasPending = false;
+        try {
+          wasPending = sessionStorage.getItem(REDIRECT_PENDING_KEY) === '1';
+          sessionStorage.removeItem(REDIRECT_PENDING_KEY);
+        } catch {
+          // Ignore storage errors
+        }
+        if (!wasPending) return;
+        const detail = formatGoogleAuthError(err);
+        console.error('Google Redirect Auth error:', err);
+        setCloudAuthError(detail);
+        showToast('Gagal menghubungkan akun Google Admin');
+      });
+
     return unsubscribe;
   }, []);
 
@@ -148,6 +234,7 @@ export default function App() {
 
   // Public real-time sync: production statuses & public video URL (works on any device & incognito)
   useEffect(() => {
+    let active = true;
     const ordersQuery = query(
       collection(db, 'orders'),
       where('no', '>=', 1),
@@ -155,24 +242,33 @@ export default function App() {
       limit(100)
     );
 
+    const applyOrdersSnapshot = (snapshot: QuerySnapshot<DocumentData>) => {
+      if (!active) return;
+      const nextMap: Record<string, PublicStatusOverride> = {};
+      snapshot.forEach((docSnap) => {
+        const data = docSnap.data();
+        if (typeof data.status === 'string') {
+          nextMap[docSnap.id] = {
+            status: data.status as OrderStatus,
+            diperbarui:
+              typeof data.diperbarui === 'string'
+                ? data.diperbarui
+                : undefined,
+          };
+        }
+      });
+      setPublicStatusMap(nextMap);
+    };
+
+    getDocs(ordersQuery)
+      .then(applyOrdersSnapshot)
+      .catch((error) => {
+        handleFirestoreError(error, OperationType.LIST, 'orders');
+      });
+
     const unsubscribeOrders = onSnapshot(
       ordersQuery,
-      (snapshot) => {
-        const nextMap: Record<string, PublicStatusOverride> = {};
-        snapshot.forEach((docSnap) => {
-          const data = docSnap.data();
-          if (typeof data.status === 'string') {
-            nextMap[docSnap.id] = {
-              status: data.status as OrderStatus,
-              diperbarui:
-                typeof data.diperbarui === 'string'
-                  ? data.diperbarui
-                  : undefined,
-            };
-          }
-        });
-        setPublicStatusMap(nextMap);
-      },
+      applyOrdersSnapshot,
       (error) => {
         handleFirestoreError(error, OperationType.LIST, 'orders');
       }
@@ -182,6 +278,7 @@ export default function App() {
     const unsubscribePublicConfig = onSnapshot(
       publicConfigRef,
       (docSnap) => {
+        if (!active) return;
         if (docSnap.exists()) {
           const data = docSnap.data();
           if (typeof data.videoUrl === 'string' && data.videoUrl.trim()) {
@@ -197,6 +294,7 @@ export default function App() {
     );
 
     return () => {
+      active = false;
       unsubscribeOrders();
       unsubscribePublicConfig();
     };
@@ -321,27 +419,43 @@ export default function App() {
 
   const ensureCloudAdmin = async (): Promise<boolean> => {
     if (isAuthorizedAdminUser(auth.currentUser)) {
+      setCloudAuthError(null);
       return true;
     }
     try {
       const cred = await signInWithPopup(auth, googleProvider);
       if (!isAuthorizedAdminUser(cred.user)) {
         await signOut(auth);
-        showToast(
-          `Gunakan akun Google admin (${ADMIN_EMAIL}) untuk sinkronisasi cloud.`
-        );
+        const msg = `Akun Google yang dipilih (${cred.user.email ?? 'tidak diketahui'}) bukan ${ADMIN_EMAIL}. Silakan pilih akun ${ADMIN_EMAIL}.`;
+        setCloudAuthError(msg);
+        showToast(`Gunakan akun Google admin (${ADMIN_EMAIL})`);
         return false;
       }
+      setCloudAuthError(null);
       showToast('Akun Google Admin terhubung ke Cloud');
       return true;
     } catch (err) {
-      const msg = err instanceof Error ? err.message : '';
-      if (msg.includes('popup-closed-by-user')) {
-        showToast('Login Google dibatalkan');
-      } else {
-        showToast('Gagal menghubungkan akun Google Admin');
-      }
+      console.error('Google Popup Auth error:', err);
+      const detail = formatGoogleAuthError(err);
+      setCloudAuthError(detail);
+      showToast(detail);
       return false;
+    }
+  };
+
+  const handleConnectGoogleRedirect = async () => {
+    try {
+      sessionStorage.setItem(REDIRECT_PENDING_KEY, '1');
+    } catch {
+      // Ignore storage errors
+    }
+    try {
+      await signInWithRedirect(auth, googleProvider);
+    } catch (err) {
+      console.error('Google Redirect start error:', err);
+      const detail = formatGoogleAuthError(err);
+      setCloudAuthError(detail);
+      showToast(detail);
     }
   };
 
@@ -634,10 +748,14 @@ export default function App() {
           isAuthenticated={isAdminAuthenticated}
           isCloudConnected={isCloudAdmin}
           cloudEmail={firebaseUser?.email ?? null}
+          cloudAuthError={cloudAuthError}
           isSavingCloud={isSavingCloud}
           onLogin={handleAdminLogin}
           onConnectGoogleAdmin={() => {
             void ensureCloudAdmin();
+          }}
+          onConnectGoogleRedirect={() => {
+            void handleConnectGoogleRedirect();
           }}
           onLogout={handleAdminLogout}
           onBackToPublic={() => setIsAdminView(false)}

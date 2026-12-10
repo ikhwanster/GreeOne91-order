@@ -43,9 +43,11 @@ interface AdminPageProps {
   isAuthenticated: boolean;
   isCloudConnected: boolean;
   cloudEmail: string | null;
+  cloudAuthError: string | null;
   isSavingCloud: boolean;
   onLogin: (username: string, password: string) => boolean;
   onConnectGoogleAdmin: () => void;
+  onConnectGoogleRedirect: () => void;
   onLogout: () => void;
   onBackToPublic: () => void;
   orders: OrderRecord[];
@@ -67,9 +69,11 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   isAuthenticated,
   isCloudConnected,
   cloudEmail,
+  cloudAuthError,
   isSavingCloud,
   onLogin,
   onConnectGoogleAdmin,
+  onConnectGoogleRedirect,
   onLogout,
   onBackToPublic,
   orders,
@@ -415,16 +419,24 @@ export const AdminPage: React.FC<AdminPageProps> = ({
         className={`mb-5 flex flex-col justify-between gap-3 rounded-xl border px-4 py-3 sm:flex-row sm:items-center ${
           isCloudConnected
             ? 'border-emerald-200 bg-emerald-50/70 text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-200'
-            : 'border-amber-300 bg-amber-50/80 text-amber-950 dark:border-amber-800/70 dark:bg-amber-950/35 dark:text-amber-200'
+            : cloudAuthError
+              ? 'border-rose-300 bg-rose-50/80 text-rose-950 dark:border-rose-800/70 dark:bg-rose-950/35 dark:text-rose-200'
+              : 'border-amber-300 bg-amber-50/80 text-amber-950 dark:border-amber-800/70 dark:bg-amber-950/35 dark:text-amber-200'
         }`}
       >
         <div className="flex items-start gap-2.5 sm:items-center">
           {isCloudConnected ? (
             <Cloud className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400 sm:mt-0" />
           ) : (
-            <CloudOff className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400 sm:mt-0" />
+            <CloudOff
+              className={`mt-0.5 h-4 w-4 shrink-0 sm:mt-0 ${
+                cloudAuthError
+                  ? 'text-rose-700 dark:text-rose-400'
+                  : 'text-amber-700 dark:text-amber-400'
+              }`}
+            />
           )}
-          <div className="text-xs leading-relaxed">
+          <div className="space-y-1 text-xs leading-relaxed">
             {isCloudConnected ? (
               <span>
                 <strong>Sinkronisasi Cloud aktif</strong>
@@ -432,22 +444,40 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                 langsung tampil di perangkat lain dan browser incognito.
               </span>
             ) : (
-              <span>
-                <strong>Hubungkan Akun Google Admin</strong> agar perubahan
-                status tersimpan ke server database dan langsung terlihat di
-                perangkat lain maupun browser incognito.
-              </span>
+              <>
+                <div>
+                  <strong>Hubungkan Akun Google Admin</strong> agar perubahan
+                  status tersimpan ke server database dan langsung terlihat di
+                  perangkat lain maupun browser incognito.
+                </div>
+                {cloudAuthError && (
+                  <div className="font-medium text-rose-800 dark:text-rose-300">
+                    {cloudAuthError}
+                  </div>
+                )}
+              </>
             )}
           </div>
         </div>
         {!isCloudConnected && (
-          <button
-            type="button"
-            onClick={onConnectGoogleAdmin}
-            className="min-h-[40px] shrink-0 cursor-pointer rounded-lg bg-amber-700 px-3.5 text-xs font-semibold text-white transition-colors hover:bg-amber-800 dark:bg-amber-500 dark:text-slate-950 dark:hover:bg-amber-400"
-          >
-            Hubungkan Google Admin
-          </button>
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={onConnectGoogleAdmin}
+              className="min-h-[40px] cursor-pointer rounded-lg bg-amber-700 px-3.5 text-xs font-semibold text-white transition-colors hover:bg-amber-800 dark:bg-amber-500 dark:text-slate-950 dark:hover:bg-amber-400"
+            >
+              Hubungkan Google Admin
+            </button>
+            {cloudAuthError && (
+              <button
+                type="button"
+                onClick={onConnectGoogleRedirect}
+                className="min-h-[40px] cursor-pointer rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+              >
+                Login Mode Redirect
+              </button>
+            )}
+          </div>
         )}
       </div>
 
