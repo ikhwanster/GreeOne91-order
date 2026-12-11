@@ -4,6 +4,8 @@ import {
   CATEGORIES,
   OrderCategory,
   OrderRecord,
+  PAYMENT_STATUSES,
+  PaymentStatus,
   SleeveType,
   SortMode,
 } from '../data/orders';
@@ -14,6 +16,8 @@ interface FilterToolbarProps {
   onSearchChange: (value: string) => void;
   sleeve: SleeveType | '';
   onSleeveChange: (value: SleeveType | '') => void;
+  payment: PaymentStatus | '';
+  onPaymentChange: (value: PaymentStatus | '') => void;
   category: OrderCategory | '';
   onCategoryChange: (value: OrderCategory | '') => void;
   sort: SortMode;
@@ -28,6 +32,8 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
   onSearchChange,
   sleeve,
   onSleeveChange,
+  payment,
+  onPaymentChange,
   category,
   onCategoryChange,
   sort,
@@ -65,6 +71,25 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
         </div>
 
         <div className="grid grid-cols-2 gap-2 sm:flex sm:shrink-0 sm:items-center">
+          <select
+            value={payment}
+            onChange={(e) =>
+              onPaymentChange(e.target.value as PaymentStatus | '')
+            }
+            aria-label="Filter status pembayaran"
+            className="col-span-2 min-h-[44px] cursor-pointer rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800 focus:border-blue-600 focus:outline-none dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-blue-400 sm:col-span-1"
+          >
+            <option value="">Semua pembayaran</option>
+            {PAYMENT_STATUSES.map((p) => {
+              const count = orders.filter((o) => o.pembayaran === p.key).length;
+              return (
+                <option key={p.key} value={p.key}>
+                  {p.label} ({count})
+                </option>
+              );
+            })}
+          </select>
+
           <select
             value={sleeve}
             onChange={(e) => onSleeveChange(e.target.value as SleeveType | '')}

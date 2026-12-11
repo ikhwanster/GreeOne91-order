@@ -38,12 +38,17 @@ service cloud.firestore {
     // 3. Entity Validation Blueprints
     function isValidPublicOrder(data) {
       return data.keys().hasAll(['no', 'status', 'diperbarui', 'updatedAt'])
-        && data.keys().hasOnly(['no', 'status', 'diperbarui', 'updatedAt'])
+        && data.keys().hasOnly(['no', 'status', 'pembayaran', 'diperbarui', 'updatedAt'])
         && data.no is int
         && data.no >= 1 && data.no <= 500
         && data.status is string
         && data.status.size() <= 32
         && data.status in ['diperiksa', 'produksi', 'selesai', 'kirim', 'diterima']
+        && (!('pembayaran' in data) || (
+          data.pembayaran is string
+          && data.pembayaran.size() <= 16
+          && data.pembayaran in ['belum', 'dp', 'lunas']
+        ))
         && data.diperbarui is string
         && data.diperbarui.size() <= 40
         && data.updatedAt is timestamp;
@@ -98,7 +103,7 @@ service cloud.firestore {
 
     // 4. Collection Rules
 
-    // Public production status tracker: readable by everyone (incognito & other devices), writable only by Admin
+    // Public production & payment status tracker: readable by everyone (incognito & other devices), writable only by Admin
     match /orders/{orderId} {
       allow get: if isValidId(orderId);
       allow list: if resource.data.no >= 1 && resource.data.no <= 500;
@@ -111,7 +116,7 @@ service cloud.firestore {
         && isValidPublicOrder(incoming())
         && incoming().no == existing().no
         && incoming().updatedAt == request.time
-        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'diperbarui', 'updatedAt']);
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'pembayaran', 'diperbarui', 'updatedAt']);
       allow delete: if isAdmin() && isValidId(orderId);
     }
 

@@ -67,6 +67,7 @@ const ADMIN_PASS = 'Greeone9135';
 
 interface PublicStatusOverride {
   status: OrderStatus;
+  pembayaran?: PaymentStatus;
   diperbarui?: string;
 }
 
@@ -141,6 +142,7 @@ export default function App() {
 
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<OrderStatus | ''>('');
+  const [paymentFilter, setPaymentFilter] = useState<PaymentStatus | ''>('');
   const [categoryFilter, setCategoryFilter] = useState<OrderCategory | ''>('');
   const [sleeveFilter, setSleeveFilter] = useState<SleeveType | ''>('');
   const [sizeFilter, setSizeFilter] = useState<ShirtSize | ''>('');
@@ -248,8 +250,14 @@ export default function App() {
       snapshot.forEach((docSnap) => {
         const data = docSnap.data();
         if (typeof data.status === 'string') {
+          const rawPay = data.pembayaran;
+          const pembayaran: PaymentStatus | undefined =
+            rawPay === 'belum' || rawPay === 'dp' || rawPay === 'lunas'
+              ? rawPay
+              : undefined;
           nextMap[docSnap.id] = {
             status: data.status as OrderStatus,
+            pembayaran,
             diperbarui:
               typeof data.diperbarui === 'string'
                 ? data.diperbarui
@@ -371,7 +379,7 @@ export default function App() {
         ...base,
         status: pub?.status ?? base.status,
         diperbarui: pub?.diperbarui ?? base.diperbarui,
-        pembayaran: adm?.pembayaran ?? base.pembayaran,
+        pembayaran: pub?.pembayaran ?? adm?.pembayaran ?? base.pembayaran,
         transfer: adm?.transfer ?? base.transfer,
         catatanTransfer: adm ? adm.catatanTransfer : base.catatanTransfer,
       };
@@ -389,6 +397,7 @@ export default function App() {
         if (!matchesName && !matchesNo) return false;
       }
       if (statusFilter && order.status !== statusFilter) return false;
+      if (paymentFilter && order.pembayaran !== paymentFilter) return false;
       if (categoryFilter && order.kategori !== categoryFilter) return false;
       if (sleeveFilter && order.lengan !== sleeveFilter) return false;
       if (sizeFilter && order.ukuran !== sizeFilter) return false;
@@ -399,6 +408,7 @@ export default function App() {
     orders,
     search,
     statusFilter,
+    paymentFilter,
     categoryFilter,
     sleeveFilter,
     sizeFilter,
@@ -406,12 +416,18 @@ export default function App() {
   ]);
 
   const hasActiveFilters = Boolean(
-    search || statusFilter || categoryFilter || sleeveFilter || sizeFilter
+    search ||
+      statusFilter ||
+      paymentFilter ||
+      categoryFilter ||
+      sleeveFilter ||
+      sizeFilter
   );
 
   const resetFilters = () => {
     setSearch('');
     setStatusFilter('');
+    setPaymentFilter('');
     setCategoryFilter('');
     setSleeveFilter('');
     setSizeFilter('');
@@ -544,19 +560,22 @@ export default function App() {
 
         const statusChanged =
           patch.status !== undefined && patch.status !== order.status;
+        const pembayaranChanged =
+          patch.pembayaran !== undefined && patch.pembayaran !== order.pembayaran;
         const adminChanged =
-          (patch.pembayaran !== undefined &&
-            patch.pembayaran !== order.pembayaran) ||
+          pembayaranChanged ||
           (patch.transfer !== undefined &&
             patch.transfer !== order.transfer) ||
           (patch.catatanTransfer !== undefined &&
             patch.catatanTransfer !== (order.catatanTransfer ?? ''));
 
-        if (statusChanged) {
+        if (statusChanged || pembayaranChanged) {
           const nextStatus = patch.status ?? order.status;
+          const nextPembayaran = patch.pembayaran ?? order.pembayaran;
           batch.set(doc(db, 'orders', id), {
             no: order.no,
             status: nextStatus,
+            pembayaran: nextPembayaran,
             diperbarui: nowIso,
             updatedAt: serverTimestamp(),
           });
@@ -857,6 +876,8 @@ export default function App() {
             onSearchChange={setSearch}
             sleeve={sleeveFilter}
             onSleeveChange={setSleeveFilter}
+            payment={paymentFilter}
+            onPaymentChange={setPaymentFilter}
             category={categoryFilter}
             onCategoryChange={setCategoryFilter}
             sort={sortMode}

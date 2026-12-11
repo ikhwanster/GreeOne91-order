@@ -7,6 +7,7 @@ import {
   formatWibTime,
   getCategoryMeta,
   getOrderProductImage,
+  getPaymentMeta,
   getStatusMeta,
 } from '../data/orders';
 
@@ -40,6 +41,7 @@ export const OrderDetailSheet: React.FC<OrderDetailSheetProps> = ({
   const activeIndex = STATUSES.findIndex((s) => s.key === activeStatus);
   const categoryMeta = getCategoryMeta(order.kategori);
   const statusMeta = getStatusMeta(activeStatus);
+  const paymentMeta = getPaymentMeta(order.pembayaran);
   const productImage = getOrderProductImage(order);
 
   return (
@@ -102,7 +104,7 @@ export const OrderDetailSheet: React.FC<OrderDetailSheetProps> = ({
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-3 border-b border-slate-200 pb-4 dark:border-slate-800">
+          <div className="grid grid-cols-2 gap-3 border-b border-slate-200 pb-4 dark:border-slate-800 sm:grid-cols-4">
             <div>
               <div className="text-xs text-slate-500 dark:text-slate-400">
                 Ukuran
@@ -125,6 +127,18 @@ export const OrderDetailSheet: React.FC<OrderDetailSheetProps> = ({
               </div>
               <div className="mt-0.5 text-base font-semibold text-slate-900 dark:text-slate-100">
                 {categoryMeta.label}
+              </div>
+            </div>
+            <div>
+              <div className="text-xs text-slate-500 dark:text-slate-400">
+                Pembayaran
+              </div>
+              <div className="mt-1">
+                <span
+                  className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-semibold ${paymentMeta.surfaceClass} ${paymentMeta.textClass} ${paymentMeta.borderClass}`}
+                >
+                  {paymentMeta.label}
+                </span>
               </div>
             </div>
           </div>

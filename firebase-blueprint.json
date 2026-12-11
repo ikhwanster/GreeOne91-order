@@ -15,6 +15,12 @@
           "maxLength": 32,
           "description": "Current production stage of the shirt order."
         },
+        "pembayaran": {
+          "type": "string",
+          "enum": ["belum", "dp", "lunas"],
+          "maxLength": 16,
+          "description": "Publicly visible payment status (Lunas / Belum Bayar / DP)."
+        },
         "diperbarui": {
           "type": "string",
           "format": "date-time",

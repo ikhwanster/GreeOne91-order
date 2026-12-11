@@ -5,6 +5,7 @@ import {
   OrderStatus,
   STATUSES,
   getCategoryMeta,
+  getPaymentMeta,
   getStatusMeta,
 } from '../data/orders';
 
@@ -92,6 +93,7 @@ export const OrderList: React.FC<OrderListProps> = ({
           const isChanged = currentStatus !== order.status;
           const isSelected = Boolean(selectedIds[order.id]);
           const statusMeta = getStatusMeta(currentStatus);
+          const paymentMeta = getPaymentMeta(order.pembayaran);
           const categoryMeta = getCategoryMeta(order.kategori);
 
           return (
@@ -147,15 +149,22 @@ export const OrderList: React.FC<OrderListProps> = ({
 
                   <div className="flex shrink-0 items-center gap-2">
                     {!canEdit && (
-                      <span
-                        className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs font-medium ${statusMeta.surfaceClass} ${statusMeta.textClass} ${statusMeta.borderClass}`}
-                      >
+                      <div className="flex flex-col items-end gap-1">
                         <span
-                          aria-hidden="true"
-                          className={`h-1.5 w-1.5 rounded-full ${statusMeta.dotClass}`}
-                        />
-                        {statusMeta.label}
-                      </span>
+                          className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] font-medium ${statusMeta.surfaceClass} ${statusMeta.textClass} ${statusMeta.borderClass}`}
+                        >
+                          <span
+                            aria-hidden="true"
+                            className={`h-1.5 w-1.5 rounded-full ${statusMeta.dotClass}`}
+                          />
+                          {statusMeta.label}
+                        </span>
+                        <span
+                          className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold ${paymentMeta.surfaceClass} ${paymentMeta.textClass} ${paymentMeta.borderClass}`}
+                        >
+                          {paymentMeta.label}
+                        </span>
+                      </div>
                     )}
                     <ChevronRight
                       aria-hidden="true"
@@ -211,7 +220,8 @@ export const OrderList: React.FC<OrderListProps> = ({
               <th className="px-4 py-3 font-medium">Pemesan & Sablon</th>
               <th className="w-32 px-4 py-3 font-medium">Lengan</th>
               <th className="w-24 px-4 py-3 font-medium">Ukuran</th>
-              <th className="w-44 px-4 py-3 font-medium">Status</th>
+              <th className="w-40 px-4 py-3 font-medium">Status</th>
+              <th className="w-36 px-4 py-3 font-medium">Pembayaran</th>
               <th className="w-16 px-4 py-3 text-right font-medium">Detail</th>
             </tr>
           </thead>
@@ -221,6 +231,7 @@ export const OrderList: React.FC<OrderListProps> = ({
               const isChanged = currentStatus !== order.status;
               const isSelected = Boolean(selectedIds[order.id]);
               const statusMeta = getStatusMeta(currentStatus);
+              const paymentMeta = getPaymentMeta(order.pembayaran);
               const categoryMeta = getCategoryMeta(order.kategori);
 
               return (
@@ -297,6 +308,13 @@ export const OrderList: React.FC<OrderListProps> = ({
                         {statusMeta.label}
                       </span>
                     )}
+                  </td>
+                  <td className="px-4 py-2.5">
+                    <span
+                      className={`inline-flex items-center rounded-md border px-2.5 py-1 text-xs font-semibold ${paymentMeta.surfaceClass} ${paymentMeta.textClass} ${paymentMeta.borderClass}`}
+                    >
+                      {paymentMeta.label}
+                    </span>
                   </td>
                   <td className="px-4 py-2.5 text-right">
                     <button
