@@ -17,9 +17,9 @@
         },
         "pembayaran": {
           "type": "string",
-          "enum": ["belum", "dp", "lunas"],
+          "enum": ["belum", "dp", "lunas", "cash", "gratis"],
           "maxLength": 16,
-          "description": "Publicly visible payment status (Lunas / Belum Bayar / DP)."
+          "description": "Publicly visible payment status (Lunas / Belum Bayar / DP / Cash)."
         },
         "diperbarui": {
           "type": "string",
@@ -46,7 +46,7 @@
         },
         "pembayaran": {
           "type": "string",
-          "enum": ["belum", "dp", "lunas"],
+          "enum": ["belum", "dp", "lunas", "cash", "gratis"],
           "maxLength": 16,
           "description": "Payment state of the order."
         },

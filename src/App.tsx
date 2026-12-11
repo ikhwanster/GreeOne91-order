@@ -252,9 +252,14 @@ export default function App() {
         if (typeof data.status === 'string') {
           const rawPay = data.pembayaran;
           const pembayaran: PaymentStatus | undefined =
-            rawPay === 'belum' || rawPay === 'dp' || rawPay === 'lunas'
-              ? rawPay
-              : undefined;
+            rawPay === 'gratis'
+              ? 'cash'
+              : rawPay === 'belum' ||
+                  rawPay === 'dp' ||
+                  rawPay === 'lunas' ||
+                  rawPay === 'cash'
+                ? rawPay
+                : undefined;
           nextMap[docSnap.id] = {
             status: data.status as OrderStatus,
             pembayaran,
@@ -329,8 +334,12 @@ export default function App() {
         const nextMap: Record<string, AdminPaymentOverride> = {};
         snapshot.forEach((docSnap) => {
           const data = docSnap.data();
+          const rawAdmPay = data.pembayaran;
           nextMap[docSnap.id] = {
-            pembayaran: (data.pembayaran as PaymentStatus) ?? 'belum',
+            pembayaran:
+              rawAdmPay === 'gratis'
+                ? 'cash'
+                : ((rawAdmPay as PaymentStatus) ?? 'belum'),
             transfer: (data.transfer as TransferMethod) ?? 'belum',
             catatanTransfer:
               typeof data.catatanTransfer === 'string'

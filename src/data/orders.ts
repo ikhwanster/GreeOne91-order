@@ -5,7 +5,7 @@ export type OrderStatus =
   | 'kirim'
   | 'diterima';
 
-export type PaymentStatus = 'belum' | 'dp' | 'lunas';
+export type PaymentStatus = 'belum' | 'dp' | 'lunas' | 'cash';
 
 export type TransferMethod =
   | 'belum'
@@ -205,6 +205,13 @@ export const PAYMENT_STATUSES: PaymentMeta[] = [
     surfaceClass: 'bg-emerald-50 dark:bg-emerald-950/60',
     borderClass: 'border-emerald-200 dark:border-emerald-800/60',
   },
+  {
+    key: 'cash',
+    label: 'Cash',
+    textClass: 'text-sky-800 dark:text-sky-300',
+    surfaceClass: 'bg-sky-50 dark:bg-sky-950/60',
+    borderClass: 'border-sky-200 dark:border-sky-800/60',
+  },
 ];
 
 export interface TransferMeta {
@@ -304,7 +311,7 @@ const RAW_ORDERS: RawSeedOrder[] = [
   { no: 4, nama: 'Tenti', lengan: 'Pendek', ukuran: 'XL', kategori: 'jodoh', status: 'diperiksa', pembayaran: 'lunas', transfer: 'transfer' },
   { no: 5, nama: 'Ruri', lengan: 'Panjang', ukuran: 'L', kategori: 'jodoh', status: 'diperiksa', pembayaran: 'lunas', transfer: 'transfer' },
   { no: 6, nama: 'Ruri', lengan: 'Pendek', ukuran: '2XL', kategori: 'jodoh', status: 'diperiksa', pembayaran: 'lunas', transfer: 'transfer' },
-  { no: 7, nama: 'Reen', lengan: 'Panjang', ukuran: 'M', kategori: 'teu', status: 'diperiksa', pembayaran: 'lunas', transfer: 'transfer' },
+  { no: 7, nama: 'Reen', lengan: 'Panjang', ukuran: 'M', kategori: 'teu', status: 'diperiksa', pembayaran: 'cash', transfer: 'belum' },
   { no: 8, nama: 'Juber', lengan: 'Panjang', ukuran: '2XL', kategori: 'teu', status: 'diperiksa', pembayaran: 'lunas', transfer: 'transfer' },
   { no: 9, nama: 'Andy Noviadi', lengan: 'Panjang', ukuran: 'XL', kategori: 'teu', status: 'diperiksa', pembayaran: 'lunas', transfer: 'transfer' },
   { no: 10, nama: 'Sherly', lengan: 'Pendek', ukuran: 'XL', kategori: 'teu', status: 'diperiksa', pembayaran: 'lunas', transfer: 'transfer' },
@@ -325,7 +332,7 @@ const RAW_ORDERS: RawSeedOrder[] = [
   { no: 25, nama: 'Slamet Riyadi', lengan: 'Pendek', ukuran: 'L', kategori: 'teu', status: 'diperiksa', pembayaran: 'lunas', transfer: 'transfer' },
   { no: 26, nama: 'Soni', lengan: 'Panjang', ukuran: 'XL', kategori: 'go91', status: 'diperiksa', pembayaran: 'lunas', transfer: 'transfer' },
   { no: 27, nama: 'Tatang', lengan: 'Pendek', ukuran: 'XL', kategori: 'teu', status: 'diperiksa', pembayaran: 'lunas', transfer: 'transfer' },
-  { no: 28, nama: 'Windy', lengan: 'Panjang', ukuran: 'XL', kategori: 'go91', status: 'diperiksa', pembayaran: 'lunas', transfer: 'transfer' },
+  { no: 28, nama: 'Windy', lengan: 'Panjang', ukuran: 'XL', kategori: 'go91', status: 'diperiksa', pembayaran: 'cash', transfer: 'belum' },
   { no: 29, nama: 'Yeti', lengan: 'Panjang', ukuran: 'M', kategori: 'teu', status: 'diperiksa', pembayaran: 'belum', transfer: 'belum' },
   { no: 30, nama: 'Neneng Zaenar', lengan: 'Panjang', ukuran: 'M', kategori: 'teu', status: 'diperiksa', pembayaran: 'lunas', transfer: 'transfer' },
   { no: 31, nama: 'Neneng Sulis', lengan: 'Panjang', ukuran: 'XL', kategori: 'go91', status: 'diperiksa', pembayaran: 'belum', transfer: 'belum' },
@@ -353,7 +360,7 @@ const RAW_ORDERS: RawSeedOrder[] = [
   { no: 53, nama: 'Samsul Buchori', lengan: 'Pendek', ukuran: '3XL', kategori: 'teu', status: 'diperiksa', pembayaran: 'lunas', transfer: 'transfer' },
   { no: 54, nama: 'Norma', lengan: 'Panjang', ukuran: 'M', kategori: 'teu', status: 'diperiksa', pembayaran: 'lunas', transfer: 'transfer' },
   { no: 55, nama: 'Yanti Un', lengan: 'Panjang', ukuran: 'XL', kategori: 'teu', status: 'diperiksa', pembayaran: 'belum', transfer: 'belum' },
-  { no: 56, nama: 'Joy', lengan: 'Pendek', ukuran: 'M', kategori: 'teu', status: 'diperiksa', pembayaran: 'belum', transfer: 'belum' },
+  { no: 56, nama: 'Joy', lengan: 'Pendek', ukuran: 'M', kategori: 'teu', status: 'diperiksa', pembayaran: 'cash', transfer: 'belum' },
   { no: 57, nama: 'Cahyo', lengan: 'Pendek', ukuran: 'L', kategori: 'teu', status: 'diperiksa', pembayaran: 'lunas', transfer: 'transfer' },
   { no: 58, nama: 'TengPram', lengan: 'Panjang', ukuran: 'L', kategori: 'teu', status: 'diperiksa', pembayaran: 'lunas', transfer: 'transfer' },
   { no: 59, nama: 'Ahmad Jae', lengan: 'Panjang', ukuran: 'M', kategori: 'teu', status: 'diperiksa', pembayaran: 'lunas', transfer: 'transfer' },
@@ -445,7 +452,10 @@ export function sortOrders(orders: OrderRecord[], mode: SortMode): OrderRecord[]
   );
 }
 
-export function getOrderPrice(order: Pick<OrderRecord, 'lengan'>): number {
+export function getOrderPrice(
+  order: Pick<OrderRecord, 'lengan' | 'pembayaran'>
+): number {
+  if (order.pembayaran === 'cash') return 0;
   return order.lengan === 'Panjang' ? PRICE_PANJANG : PRICE_PENDEK;
 }
 

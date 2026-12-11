@@ -325,6 +325,10 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   }
 
   const totalCount = effectiveOrders.length;
+  const cashCount = effectiveOrders.filter(
+    (o) => o.pembayaran === 'cash'
+  ).length;
+  const billableCount = totalCount - cashCount;
   const paidOrders = effectiveOrders.filter((o) => o.pembayaran === 'lunas');
   const paidCount = paidOrders.length;
   const paidPendek = paidOrders.filter((o) => o.lengan === 'Pendek');
@@ -334,7 +338,9 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     0
   );
 
-  const unpaidOrders = effectiveOrders.filter((o) => o.pembayaran !== 'lunas');
+  const unpaidOrders = effectiveOrders.filter(
+    (o) => o.pembayaran === 'belum' || o.pembayaran === 'dp'
+  );
   const dpCount = effectiveOrders.filter((o) => o.pembayaran === 'dp').length;
   const unpaidCount = effectiveOrders.filter(
     (o) => o.pembayaran === 'belum'
@@ -350,7 +356,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   const totalDp = dpEntries.reduce((sum, item) => sum + (item.amount || 0), 0);
   const saldoKas = totalUangMasuk - totalDp;
   const transferDoneCount = effectiveOrders.filter(
-    (o) => o.transfer !== 'belum'
+    (o) => o.pembayaran !== 'cash' && o.transfer !== 'belum'
   ).length;
 
   const allSelected =
@@ -567,7 +573,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
           </div>
           <div className="tabular-nums mt-1 text-xs text-slate-600 dark:text-slate-400">
             {paidPendek.length} pendek · {paidPanjang.length} panjang (
-            {paidCount} kaos)
+            {paidCount} kaos{cashCount > 0 ? ` · ${cashCount} Cash` : ''})
           </div>
         </button>
 
@@ -738,24 +744,28 @@ export const AdminPage: React.FC<AdminPageProps> = ({
           <div className="font-display tabular-nums mt-1 text-2xl font-bold text-blue-700 dark:text-blue-400">
             {transferDoneCount}{' '}
             <span className="text-sm font-medium text-slate-500 dark:text-slate-400">
-              dari {totalCount}
+              dari {billableCount}
             </span>
           </div>
           <div className="tabular-nums mt-1 text-xs text-slate-500 dark:text-slate-400">
-            {totalCount - transferDoneCount} belum transfer
+            {billableCount - transferDoneCount} belum transfer
+            {cashCount > 0 ? ` · ${cashCount} Cash` : ''}
           </div>
         </button>
 
         <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
           <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
-            Total keseluruhan ({totalCount} kaos)
+            Total keseluruhan ({billableCount} berbayar
+            {cashCount > 0 ? ` · ${cashCount} Cash` : ''})
           </div>
           <div className="font-display tabular-nums mt-1 text-2xl font-bold text-slate-900 dark:text-slate-100">
             {formatRupiah(totalEstimasiSemua)}
           </div>
           <div className="tabular-nums mt-1 text-xs text-slate-500 dark:text-slate-400">
-            {totalCount ? Math.round((totalUangMasuk / totalEstimasiSemua) * 100) : 0}%
-            uang sudah masuk
+            {totalEstimasiSemua > 0
+              ? Math.round((totalUangMasuk / totalEstimasiSemua) * 100)
+              : 0}
+            % uang sudah masuk
           </div>
         </div>
       </section>
@@ -1002,7 +1012,9 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                           </span>{' '}
                           ·{' '}
                           <span className="font-mono-tabular font-medium text-slate-700 dark:text-slate-300">
-                            {formatRupiah(getOrderPrice(order))}
+                            {order.pembayaran === 'cash'
+                              ? 'Cash (tidak dihitung)'
+                              : formatRupiah(getOrderPrice(order))}
                           </span>
                         </div>
                       </div>
@@ -1183,7 +1195,9 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                             </span>{' '}
                             ·{' '}
                             <span className="font-mono-tabular font-medium text-slate-700 dark:text-slate-300">
-                              {formatRupiah(getOrderPrice(order))}
+                              {order.pembayaran === 'cash'
+                                ? 'Cash (tidak dihitung)'
+                                : formatRupiah(getOrderPrice(order))}
                             </span>
                           </div>
                         </td>

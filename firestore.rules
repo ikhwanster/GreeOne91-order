@@ -47,7 +47,7 @@ service cloud.firestore {
         && (!('pembayaran' in data) || (
           data.pembayaran is string
           && data.pembayaran.size() <= 16
-          && data.pembayaran in ['belum', 'dp', 'lunas']
+          && data.pembayaran in ['belum', 'dp', 'lunas', 'cash', 'gratis']
         ))
         && data.diperbarui is string
         && data.diperbarui.size() <= 40
@@ -61,7 +61,7 @@ service cloud.firestore {
         && data.no >= 1 && data.no <= 500
         && data.pembayaran is string
         && data.pembayaran.size() <= 16
-        && data.pembayaran in ['belum', 'dp', 'lunas']
+        && data.pembayaran in ['belum', 'dp', 'lunas', 'cash', 'gratis']
         && data.transfer is string
         && data.transfer.size() <= 24
         && data.transfer in ['belum', 'transfer', 'bca', 'mandiri', 'bri', 'bni', 'qris', 'tunai', 'lainnya']
