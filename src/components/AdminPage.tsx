@@ -20,7 +20,9 @@ import {
   OrderStatus,
   PAYMENT_STATUSES,
   PaymentStatus,
+  SHIPPING_STATUSES,
   STATUSES,
+  ShippingStatus,
   SortMode,
   TRANSFER_METHODS,
   TransferMethod,
@@ -28,6 +30,7 @@ import {
   getCategoryMeta,
   getOrderPrice,
   getPaymentMeta,
+  getShippingMeta,
   getStatusMeta,
   sortOrders,
 } from '../data/orders';
@@ -35,6 +38,7 @@ import {
 export interface AdminOrderPatch {
   status?: OrderStatus;
   pembayaran?: PaymentStatus;
+  pengiriman?: ShippingStatus;
   transfer?: TransferMethod;
   catatanTransfer?: string;
 }
@@ -98,6 +102,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<OrderStatus | ''>('');
   const [paymentFilter, setPaymentFilter] = useState<PaymentStatus | ''>('');
+  const [shippingFilter, setShippingFilter] = useState<ShippingStatus | ''>('');
   const [transferFilter, setTransferFilter] = useState<
     TransferMethod | 'sudah' | ''
   >('');
@@ -125,6 +130,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
       ...order,
       status: patch.status ?? order.status,
       pembayaran: patch.pembayaran ?? order.pembayaran,
+      pengiriman: patch.pengiriman ?? order.pengiriman,
       transfer: patch.transfer ?? order.transfer,
       catatanTransfer:
         patch.catatanTransfer !== undefined
@@ -151,6 +157,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
       }
       if (statusFilter && order.status !== statusFilter) return false;
       if (paymentFilter && order.pembayaran !== paymentFilter) return false;
+      if (shippingFilter && order.pengiriman !== shippingFilter) return false;
       if (transferFilter === 'sudah' && order.transfer === 'belum') {
         return false;
       }
@@ -169,6 +176,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     search,
     statusFilter,
     paymentFilter,
+    shippingFilter,
     transferFilter,
     sortMode,
   ]);
@@ -182,6 +190,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({
         (patch.status !== undefined && patch.status !== orig.status) ||
         (patch.pembayaran !== undefined &&
           patch.pembayaran !== orig.pembayaran) ||
+        (patch.pengiriman !== undefined &&
+          patch.pengiriman !== orig.pengiriman) ||
         (patch.transfer !== undefined && patch.transfer !== orig.transfer) ||
         (patch.catatanTransfer !== undefined &&
           patch.catatanTransfer !== (orig.catatanTransfer ?? ''))
@@ -364,7 +374,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     filteredOrders.every((o) => selectedIds[o.id]);
 
   const hasFilters = Boolean(
-    search || statusFilter || paymentFilter || transferFilter
+    search || statusFilter || paymentFilter || shippingFilter || transferFilter
   );
 
   return (
@@ -832,6 +842,24 @@ export const AdminPage: React.FC<AdminPageProps> = ({
             </select>
 
             <select
+              value={shippingFilter}
+              onChange={(e) =>
+                setShippingFilter(e.target.value as ShippingStatus | '')
+              }
+              aria-label="Filter status pengiriman"
+              className="min-h-[44px] cursor-pointer rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800 focus:border-blue-600 focus:outline-none dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100"
+            >
+              <option value="">Semua pengiriman</option>
+              {SHIPPING_STATUSES.map((s) => (
+                <option key={s.key} value={s.key}>
+                  {s.mobileLabel} (
+                  {effectiveOrders.filter((o) => o.pengiriman === s.key).length}
+                  )
+                </option>
+              ))}
+            </select>
+
+            <select
               value={transferFilter}
               onChange={(e) =>
                 setTransferFilter(
@@ -875,6 +903,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                   setSearch('');
                   setStatusFilter('');
                   setPaymentFilter('');
+                  setShippingFilter('');
                   setTransferFilter('');
                 }}
                 className="cursor-pointer font-medium text-blue-700 hover:underline dark:text-blue-400"
@@ -954,12 +983,14 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                 const isChanged =
                   order.status !== orig.status ||
                   order.pembayaran !== orig.pembayaran ||
+                  order.pengiriman !== orig.pengiriman ||
                   order.transfer !== orig.transfer ||
                   (order.catatanTransfer ?? '') !==
                     (orig.catatanTransfer ?? '');
                 const isSelected = Boolean(selectedIds[order.id]);
                 const statusMeta = getStatusMeta(order.status);
                 const payMeta = getPaymentMeta(order.pembayaran);
+                const shipMeta = getShippingMeta(order.pengiriman);
                 const catMeta = getCategoryMeta(order.kategori);
 
                 return (
@@ -1020,7 +1051,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-4">
                       <div>
                         <label className="mb-1 block text-[11px] font-medium text-slate-500 dark:text-slate-400">
                           Status Produksi
@@ -1060,6 +1091,28 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                           {PAYMENT_STATUSES.map((p) => (
                             <option key={p.key} value={p.key}>
                               {p.label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="mb-1 block text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                          Pengiriman
+                        </label>
+                        <select
+                          value={order.pengiriman}
+                          onChange={(e) =>
+                            onPatchOrder(order.id, {
+                              pengiriman: e.target.value as ShippingStatus,
+                            })
+                          }
+                          aria-label={`Status pengiriman ${order.nama}`}
+                          className={`min-h-[42px] w-full cursor-pointer rounded-lg border px-2.5 text-xs font-semibold ${shipMeta.surfaceClass} ${shipMeta.textClass} ${shipMeta.borderClass}`}
+                        >
+                          {SHIPPING_STATUSES.map((s) => (
+                            <option key={s.key} value={s.key}>
+                              {s.label}
                             </option>
                           ))}
                         </select>
@@ -1131,10 +1184,11 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                     </th>
                     <th className="w-14 px-3 py-3 font-medium">No.</th>
                     <th className="px-3 py-3 font-medium">Pemesan & Kaos</th>
-                    <th className="w-36 px-3 py-3 font-medium">Produksi</th>
-                    <th className="w-36 px-3 py-3 font-medium">Pembayaran</th>
-                    <th className="w-40 px-3 py-3 font-medium">Transfer</th>
-                    <th className="w-52 px-3 py-3 font-medium">
+                    <th className="w-32 px-3 py-3 font-medium">Produksi</th>
+                    <th className="w-32 px-3 py-3 font-medium">Pembayaran</th>
+                    <th className="w-28 px-3 py-3 font-medium">Pengiriman</th>
+                    <th className="w-36 px-3 py-3 font-medium">Transfer</th>
+                    <th className="w-48 px-3 py-3 font-medium">
                       Catatan Transfer
                     </th>
                   </tr>
@@ -1146,12 +1200,14 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                     const isChanged =
                       order.status !== orig.status ||
                       order.pembayaran !== orig.pembayaran ||
+                      order.pengiriman !== orig.pengiriman ||
                       order.transfer !== orig.transfer ||
                       (order.catatanTransfer ?? '') !==
                         (orig.catatanTransfer ?? '');
                     const isSelected = Boolean(selectedIds[order.id]);
                     const statusMeta = getStatusMeta(order.status);
                     const payMeta = getPaymentMeta(order.pembayaran);
+                    const shipMeta = getShippingMeta(order.pengiriman);
                     const catMeta = getCategoryMeta(order.kategori);
 
                     return (
@@ -1233,6 +1289,24 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                             {PAYMENT_STATUSES.map((p) => (
                               <option key={p.key} value={p.key}>
                                 {p.label}
+                              </option>
+                            ))}
+                          </select>
+                        </td>
+                        <td className="px-3 py-2">
+                          <select
+                            value={order.pengiriman}
+                            onChange={(e) =>
+                              onPatchOrder(order.id, {
+                                pengiriman: e.target.value as ShippingStatus,
+                              })
+                            }
+                            aria-label={`Status pengiriman ${order.nama}`}
+                            className={`min-h-[38px] w-full cursor-pointer rounded-lg border px-2 text-xs font-semibold ${shipMeta.surfaceClass} ${shipMeta.textClass} ${shipMeta.borderClass}`}
+                          >
+                            {SHIPPING_STATUSES.map((s) => (
+                              <option key={s.key} value={s.key}>
+                                {s.label}
                               </option>
                             ))}
                           </select>
@@ -1326,6 +1400,27 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                   {PAYMENT_STATUSES.map((p) => (
                     <option key={p.key} value={p.key}>
                       {p.label}
+                    </option>
+                  ))}
+                </select>
+
+                <select
+                  defaultValue=""
+                  aria-label="Ubah status pengiriman massal"
+                  onChange={(e) => {
+                    if (!e.target.value) return;
+                    onBulkPatchOrders(selectedList, {
+                      pengiriman: e.target.value as ShippingStatus,
+                    });
+                    setSelectedIds({});
+                    e.target.value = '';
+                  }}
+                  className="min-h-[36px] cursor-pointer rounded-lg border border-white/25 bg-slate-800 px-2 text-xs font-medium text-white dark:border-slate-900/20 dark:bg-white dark:text-slate-900"
+                >
+                  <option value="">Set Pengiriman…</option>
+                  {SHIPPING_STATUSES.map((s) => (
+                    <option key={s.key} value={s.key}>
+                      {s.label}
                     </option>
                   ))}
                 </select>

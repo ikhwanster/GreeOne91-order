@@ -42,6 +42,7 @@ import {
   OrderRecord,
   OrderStatus,
   PaymentStatus,
+  ShippingStatus,
   ShirtSize,
   SleeveType,
   SortMode,
@@ -68,6 +69,7 @@ const ADMIN_PASS = 'Greeone9135';
 interface PublicStatusOverride {
   status: OrderStatus;
   pembayaran?: PaymentStatus;
+  pengiriman?: ShippingStatus;
   diperbarui?: string;
 }
 
@@ -143,6 +145,7 @@ export default function App() {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<OrderStatus | ''>('');
   const [paymentFilter, setPaymentFilter] = useState<PaymentStatus | ''>('');
+  const [shippingFilter, setShippingFilter] = useState<ShippingStatus | ''>('');
   const [categoryFilter, setCategoryFilter] = useState<OrderCategory | ''>('');
   const [sleeveFilter, setSleeveFilter] = useState<SleeveType | ''>('');
   const [sizeFilter, setSizeFilter] = useState<ShirtSize | ''>('');
@@ -260,9 +263,15 @@ export default function App() {
                   rawPay === 'cash'
                 ? rawPay
                 : undefined;
+          const rawShip = data.pengiriman;
+          const pengiriman: ShippingStatus | undefined =
+            rawShip === 'belum' || rawShip === 'dikirim'
+              ? rawShip
+              : undefined;
           nextMap[docSnap.id] = {
             status: data.status as OrderStatus,
             pembayaran,
+            pengiriman,
             diperbarui:
               typeof data.diperbarui === 'string'
                 ? data.diperbarui
@@ -389,6 +398,7 @@ export default function App() {
         status: pub?.status ?? base.status,
         diperbarui: pub?.diperbarui ?? base.diperbarui,
         pembayaran: pub?.pembayaran ?? adm?.pembayaran ?? base.pembayaran,
+        pengiriman: pub?.pengiriman ?? base.pengiriman,
         transfer: adm?.transfer ?? base.transfer,
         catatanTransfer: adm ? adm.catatanTransfer : base.catatanTransfer,
       };
@@ -407,6 +417,7 @@ export default function App() {
       }
       if (statusFilter && order.status !== statusFilter) return false;
       if (paymentFilter && order.pembayaran !== paymentFilter) return false;
+      if (shippingFilter && order.pengiriman !== shippingFilter) return false;
       if (categoryFilter && order.kategori !== categoryFilter) return false;
       if (sleeveFilter && order.lengan !== sleeveFilter) return false;
       if (sizeFilter && order.ukuran !== sizeFilter) return false;
@@ -418,6 +429,7 @@ export default function App() {
     search,
     statusFilter,
     paymentFilter,
+    shippingFilter,
     categoryFilter,
     sleeveFilter,
     sizeFilter,
@@ -428,6 +440,7 @@ export default function App() {
     search ||
       statusFilter ||
       paymentFilter ||
+      shippingFilter ||
       categoryFilter ||
       sleeveFilter ||
       sizeFilter
@@ -437,6 +450,7 @@ export default function App() {
     setSearch('');
     setStatusFilter('');
     setPaymentFilter('');
+    setShippingFilter('');
     setCategoryFilter('');
     setSleeveFilter('');
     setSizeFilter('');
@@ -510,6 +524,8 @@ export default function App() {
         (merged.status === undefined || merged.status === orig.status) &&
         (merged.pembayaran === undefined ||
           merged.pembayaran === orig.pembayaran) &&
+        (merged.pengiriman === undefined ||
+          merged.pengiriman === orig.pengiriman) &&
         (merged.transfer === undefined || merged.transfer === orig.transfer) &&
         (merged.catatanTransfer === undefined ||
           merged.catatanTransfer === (orig.catatanTransfer ?? ''));
@@ -535,6 +551,8 @@ export default function App() {
           (merged.status === undefined || merged.status === orig.status) &&
           (merged.pembayaran === undefined ||
             merged.pembayaran === orig.pembayaran) &&
+          (merged.pengiriman === undefined ||
+            merged.pengiriman === orig.pengiriman) &&
           (merged.transfer === undefined ||
             merged.transfer === orig.transfer) &&
           (merged.catatanTransfer === undefined ||
@@ -571,6 +589,9 @@ export default function App() {
           patch.status !== undefined && patch.status !== order.status;
         const pembayaranChanged =
           patch.pembayaran !== undefined && patch.pembayaran !== order.pembayaran;
+        const pengirimanChanged =
+          patch.pengiriman !== undefined &&
+          patch.pengiriman !== order.pengiriman;
         const adminChanged =
           pembayaranChanged ||
           (patch.transfer !== undefined &&
@@ -578,13 +599,15 @@ export default function App() {
           (patch.catatanTransfer !== undefined &&
             patch.catatanTransfer !== (order.catatanTransfer ?? ''));
 
-        if (statusChanged || pembayaranChanged) {
+        if (statusChanged || pembayaranChanged || pengirimanChanged) {
           const nextStatus = patch.status ?? order.status;
           const nextPembayaran = patch.pembayaran ?? order.pembayaran;
+          const nextPengiriman = patch.pengiriman ?? order.pengiriman;
           batch.set(doc(db, 'orders', id), {
             no: order.no,
             status: nextStatus,
             pembayaran: nextPembayaran,
+            pengiriman: nextPengiriman,
             diperbarui: nowIso,
             updatedAt: serverTimestamp(),
           });
@@ -887,6 +910,8 @@ export default function App() {
             onSleeveChange={setSleeveFilter}
             payment={paymentFilter}
             onPaymentChange={setPaymentFilter}
+            shipping={shippingFilter}
+            onShippingChange={setShippingFilter}
             category={categoryFilter}
             onCategoryChange={setCategoryFilter}
             sort={sortMode}

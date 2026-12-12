@@ -21,6 +21,12 @@
           "maxLength": 16,
           "description": "Publicly visible payment status (Lunas / Belum Bayar / DP / Cash)."
         },
+        "pengiriman": {
+          "type": "string",
+          "enum": ["belum", "dikirim"],
+          "maxLength": 16,
+          "description": "Publicly visible shipping status (Dikirim / Belum)."
+        },
         "diperbarui": {
           "type": "string",
           "format": "date-time",

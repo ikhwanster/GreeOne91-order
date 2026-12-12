@@ -8,6 +8,7 @@ import {
   getCategoryMeta,
   getOrderProductImage,
   getPaymentMeta,
+  getShippingMeta,
   getStatusMeta,
 } from '../data/orders';
 
@@ -42,6 +43,7 @@ export const OrderDetailSheet: React.FC<OrderDetailSheetProps> = ({
   const categoryMeta = getCategoryMeta(order.kategori);
   const statusMeta = getStatusMeta(activeStatus);
   const paymentMeta = getPaymentMeta(order.pembayaran);
+  const shippingMeta = getShippingMeta(order.pengiriman);
   const productImage = getOrderProductImage(order);
 
   return (
@@ -104,7 +106,7 @@ export const OrderDetailSheet: React.FC<OrderDetailSheetProps> = ({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3 border-b border-slate-200 pb-4 dark:border-slate-800 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 border-b border-slate-200 pb-4 dark:border-slate-800 sm:grid-cols-3">
             <div>
               <div className="text-xs text-slate-500 dark:text-slate-400">
                 Ukuran
@@ -138,6 +140,18 @@ export const OrderDetailSheet: React.FC<OrderDetailSheetProps> = ({
                   className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-semibold ${paymentMeta.surfaceClass} ${paymentMeta.textClass} ${paymentMeta.borderClass}`}
                 >
                   {paymentMeta.label}
+                </span>
+              </div>
+            </div>
+            <div>
+              <div className="text-xs text-slate-500 dark:text-slate-400">
+                Pengiriman
+              </div>
+              <div className="mt-1">
+                <span
+                  className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-semibold ${shippingMeta.surfaceClass} ${shippingMeta.textClass} ${shippingMeta.borderClass}`}
+                >
+                  {shippingMeta.mobileLabel}
                 </span>
               </div>
             </div>

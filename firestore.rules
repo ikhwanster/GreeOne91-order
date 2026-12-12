@@ -38,7 +38,7 @@ service cloud.firestore {
     // 3. Entity Validation Blueprints
     function isValidPublicOrder(data) {
       return data.keys().hasAll(['no', 'status', 'diperbarui', 'updatedAt'])
-        && data.keys().hasOnly(['no', 'status', 'pembayaran', 'diperbarui', 'updatedAt'])
+        && data.keys().hasOnly(['no', 'status', 'pembayaran', 'pengiriman', 'diperbarui', 'updatedAt'])
         && data.no is int
         && data.no >= 1 && data.no <= 500
         && data.status is string
@@ -48,6 +48,11 @@ service cloud.firestore {
           data.pembayaran is string
           && data.pembayaran.size() <= 16
           && data.pembayaran in ['belum', 'dp', 'lunas', 'cash', 'gratis']
+        ))
+        && (!('pengiriman' in data) || (
+          data.pengiriman is string
+          && data.pengiriman.size() <= 16
+          && data.pengiriman in ['belum', 'dikirim']
         ))
         && data.diperbarui is string
         && data.diperbarui.size() <= 40
@@ -116,7 +121,7 @@ service cloud.firestore {
         && isValidPublicOrder(incoming())
         && incoming().no == existing().no
         && incoming().updatedAt == request.time
-        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'pembayaran', 'diperbarui', 'updatedAt']);
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'pembayaran', 'pengiriman', 'diperbarui', 'updatedAt']);
       allow delete: if isAdmin() && isValidId(orderId);
     }
 

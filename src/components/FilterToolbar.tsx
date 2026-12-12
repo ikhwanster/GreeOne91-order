@@ -6,6 +6,8 @@ import {
   OrderRecord,
   PAYMENT_STATUSES,
   PaymentStatus,
+  SHIPPING_STATUSES,
+  ShippingStatus,
   SleeveType,
   SortMode,
 } from '../data/orders';
@@ -18,6 +20,8 @@ interface FilterToolbarProps {
   onSleeveChange: (value: SleeveType | '') => void;
   payment: PaymentStatus | '';
   onPaymentChange: (value: PaymentStatus | '') => void;
+  shipping: ShippingStatus | '';
+  onShippingChange: (value: ShippingStatus | '') => void;
   category: OrderCategory | '';
   onCategoryChange: (value: OrderCategory | '') => void;
   sort: SortMode;
@@ -34,6 +38,8 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
   onSleeveChange,
   payment,
   onPaymentChange,
+  shipping,
+  onShippingChange,
   category,
   onCategoryChange,
   sort,
@@ -70,14 +76,14 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
           )}
         </div>
 
-        <div className="grid grid-cols-2 gap-2 sm:flex sm:shrink-0 sm:items-center">
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:shrink-0 sm:flex-wrap sm:items-center">
           <select
             value={payment}
             onChange={(e) =>
               onPaymentChange(e.target.value as PaymentStatus | '')
             }
             aria-label="Filter status pembayaran"
-            className="col-span-2 min-h-[44px] cursor-pointer rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800 focus:border-blue-600 focus:outline-none dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-blue-400 sm:col-span-1"
+            className="min-h-[44px] cursor-pointer rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800 focus:border-blue-600 focus:outline-none dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-blue-400"
           >
             <option value="">Semua pembayaran</option>
             {PAYMENT_STATUSES.map((p) => {
@@ -85,6 +91,25 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
               return (
                 <option key={p.key} value={p.key}>
                   {p.label} ({count})
+                </option>
+              );
+            })}
+          </select>
+
+          <select
+            value={shipping}
+            onChange={(e) =>
+              onShippingChange(e.target.value as ShippingStatus | '')
+            }
+            aria-label="Filter status pengiriman"
+            className="min-h-[44px] cursor-pointer rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800 focus:border-blue-600 focus:outline-none dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-blue-400"
+          >
+            <option value="">Semua pengiriman</option>
+            {SHIPPING_STATUSES.map((s) => {
+              const count = orders.filter((o) => o.pengiriman === s.key).length;
+              return (
+                <option key={s.key} value={s.key}>
+                  {s.mobileLabel} ({count})
                 </option>
               );
             })}

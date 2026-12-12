@@ -6,6 +6,7 @@ import {
   STATUSES,
   getCategoryMeta,
   getPaymentMeta,
+  getShippingMeta,
   getStatusMeta,
 } from '../data/orders';
 
@@ -94,6 +95,7 @@ export const OrderList: React.FC<OrderListProps> = ({
           const isSelected = Boolean(selectedIds[order.id]);
           const statusMeta = getStatusMeta(currentStatus);
           const paymentMeta = getPaymentMeta(order.pembayaran);
+          const shippingMeta = getShippingMeta(order.pengiriman);
           const categoryMeta = getCategoryMeta(order.kategori);
 
           return (
@@ -159,11 +161,18 @@ export const OrderList: React.FC<OrderListProps> = ({
                           />
                           {statusMeta.label}
                         </span>
-                        <span
-                          className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold ${paymentMeta.surfaceClass} ${paymentMeta.textClass} ${paymentMeta.borderClass}`}
-                        >
-                          {paymentMeta.label}
-                        </span>
+                        <div className="flex flex-wrap items-center justify-end gap-1">
+                          <span
+                            className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold ${paymentMeta.surfaceClass} ${paymentMeta.textClass} ${paymentMeta.borderClass}`}
+                          >
+                            {paymentMeta.label}
+                          </span>
+                          <span
+                            className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold ${shippingMeta.surfaceClass} ${shippingMeta.textClass} ${shippingMeta.borderClass}`}
+                          >
+                            {shippingMeta.mobileLabel}
+                          </span>
+                        </div>
                       </div>
                     )}
                     <ChevronRight
@@ -222,6 +231,7 @@ export const OrderList: React.FC<OrderListProps> = ({
               <th className="w-24 px-4 py-3 font-medium">Ukuran</th>
               <th className="w-40 px-4 py-3 font-medium">Status</th>
               <th className="w-36 px-4 py-3 font-medium">Pembayaran</th>
+              <th className="w-28 px-4 py-3 font-medium">Pengiriman</th>
               <th className="w-16 px-4 py-3 text-right font-medium">Detail</th>
             </tr>
           </thead>
@@ -232,6 +242,7 @@ export const OrderList: React.FC<OrderListProps> = ({
               const isSelected = Boolean(selectedIds[order.id]);
               const statusMeta = getStatusMeta(currentStatus);
               const paymentMeta = getPaymentMeta(order.pembayaran);
+              const shippingMeta = getShippingMeta(order.pengiriman);
               const categoryMeta = getCategoryMeta(order.kategori);
 
               return (
@@ -314,6 +325,13 @@ export const OrderList: React.FC<OrderListProps> = ({
                       className={`inline-flex items-center rounded-md border px-2.5 py-1 text-xs font-semibold ${paymentMeta.surfaceClass} ${paymentMeta.textClass} ${paymentMeta.borderClass}`}
                     >
                       {paymentMeta.label}
+                    </span>
+                  </td>
+                  <td className="px-4 py-2.5">
+                    <span
+                      className={`inline-flex items-center rounded-md border px-2.5 py-1 text-xs font-semibold ${shippingMeta.surfaceClass} ${shippingMeta.textClass} ${shippingMeta.borderClass}`}
+                    >
+                      {shippingMeta.label}
                     </span>
                   </td>
                   <td className="px-4 py-2.5 text-right">

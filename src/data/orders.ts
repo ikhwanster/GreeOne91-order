@@ -7,6 +7,8 @@ export type OrderStatus =
 
 export type PaymentStatus = 'belum' | 'dp' | 'lunas' | 'cash';
 
+export type ShippingStatus = 'belum' | 'dikirim';
+
 export type TransferMethod =
   | 'belum'
   | 'transfer'
@@ -46,6 +48,7 @@ export interface OrderRecord {
   kategori: OrderCategory;
   status: OrderStatus;
   pembayaran: PaymentStatus;
+  pengiriman: ShippingStatus;
   transfer: TransferMethod;
   catatanTransfer?: string;
   diperbarui?: string;
@@ -214,6 +217,34 @@ export const PAYMENT_STATUSES: PaymentMeta[] = [
   },
 ];
 
+export interface ShippingMeta {
+  key: ShippingStatus;
+  label: string;
+  mobileLabel: string;
+  textClass: string;
+  surfaceClass: string;
+  borderClass: string;
+}
+
+export const SHIPPING_STATUSES: ShippingMeta[] = [
+  {
+    key: 'belum',
+    label: 'Belum',
+    mobileLabel: 'Belum Dikirim',
+    textClass: 'text-slate-700 dark:text-slate-300',
+    surfaceClass: 'bg-slate-100 dark:bg-slate-800/80',
+    borderClass: 'border-slate-200 dark:border-slate-700',
+  },
+  {
+    key: 'dikirim',
+    label: 'Dikirim',
+    mobileLabel: 'Dikirim',
+    textClass: 'text-blue-800 dark:text-blue-300',
+    surfaceClass: 'bg-blue-50 dark:bg-blue-950/60',
+    borderClass: 'border-blue-200 dark:border-blue-800/60',
+  },
+];
+
 export interface TransferMeta {
   key: TransferMethod;
   label: string;
@@ -297,9 +328,10 @@ export const INITIAL_UPDATED = '7 Des 2026, 15.20 WIB';
 
 type RawSeedOrder = Omit<
   OrderRecord,
-  'id' | 'pembayaran' | 'transfer' | 'catatanTransfer'
+  'id' | 'pembayaran' | 'pengiriman' | 'transfer' | 'catatanTransfer'
 > & {
   pembayaran?: PaymentStatus;
+  pengiriman?: ShippingStatus;
   transfer?: TransferMethod;
   catatanTransfer?: string;
 };
@@ -384,6 +416,7 @@ export function getInitialOrders(): OrderRecord[] {
     ...order,
     id: `o${order.no}`,
     pembayaran: order.pembayaran ?? 'belum',
+    pengiriman: order.pengiriman ?? 'belum',
     transfer: order.transfer ?? 'belum',
     catatanTransfer: order.catatanTransfer ?? '',
   }));
@@ -395,6 +428,10 @@ export function getStatusMeta(key: OrderStatus): StatusMeta {
 
 export function getPaymentMeta(key: PaymentStatus): PaymentMeta {
   return PAYMENT_STATUSES.find((p) => p.key === key) ?? PAYMENT_STATUSES[0];
+}
+
+export function getShippingMeta(key: ShippingStatus): ShippingMeta {
+  return SHIPPING_STATUSES.find((s) => s.key === key) ?? SHIPPING_STATUSES[0];
 }
 
 export function getTransferMeta(key: TransferMethod): TransferMeta {
@@ -477,11 +514,12 @@ export function ordersToCsv(
         'Harga',
         'Status Produksi',
         'Pembayaran',
+        'Pengiriman',
         'Transfer',
         'Catatan Transfer',
         'Diperbarui',
       ]
-    : ['No', 'Nama', 'Kategori', 'Lengan', 'Ukuran', 'Status', 'Diperbarui'];
+    : ['No', 'Nama', 'Kategori', 'Lengan', 'Ukuran', 'Status', 'Pengiriman', 'Diperbarui'];
   const escapeCell = (val: string | number) => {
     const str = String(val);
     return /[",\n]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
@@ -497,6 +535,7 @@ export function ordersToCsv(
           getOrderPrice(o),
           getStatusMeta(o.status).label,
           getPaymentMeta(o.pembayaran).label,
+          getShippingMeta(o.pengiriman).label,
           getTransferMeta(o.transfer).label,
           o.catatanTransfer ?? '',
           o.diperbarui ? formatWibTime(o.diperbarui) : '',
@@ -508,6 +547,7 @@ export function ordersToCsv(
           o.lengan,
           o.ukuran,
           getStatusMeta(o.status).label,
+          getShippingMeta(o.pengiriman).label,
           o.diperbarui ? formatWibTime(o.diperbarui) : '',
         ]
   );
